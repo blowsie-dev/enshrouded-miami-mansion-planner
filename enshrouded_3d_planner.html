@@ -221,6 +221,27 @@
     border-radius: 4px; padding: 1px 5px; font-size: 10.5px; font-family: inherit; color: #7dd3fc;
   }
 
+  /* VOX Export Modal */
+  .vox-modal-bg {
+    position: fixed; inset: 0; background: rgba(4, 9, 18, 0.82); backdrop-filter: blur(8px);
+    z-index: 60; display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  .vox-modal-bg.open { display: flex; }
+  .vox-modal {
+    background: #0d1628; border: 1px solid var(--panel-border); border-radius: 14px;
+    max-width: 520px; width: 100%; padding: 16px 18px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65); display: flex; flex-direction: column; gap: 12px;
+  }
+  .vox-modal h2 { font-size: 15px; color: #7dd3fc; display: flex; justify-content: space-between; align-items: center; }
+  .vox-modal p { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+  .vox-pal-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    background: rgba(8,14,26,0.75); border: 1px solid rgba(148,180,226,0.14);
+    border-radius: 9px; padding: 8px; font-size: 11px;
+  }
+  .vox-pal-item { display: flex; align-items: center; gap: 6px; color: #dbeafe; }
+  .vox-pal-idx { color: var(--accent); font-weight: 700; min-width: 18px; font-variant-numeric: tabular-nums; }
+
   @media (max-width: 1180px) {
     .right-panel { width: 250px; }
     .sidebar { width: 280px; }
@@ -247,11 +268,12 @@
   </div>
   <div class="top-actions">
     <button class="btn" id="btn-toggle-sidebar">☰ Controls</button>
-    <button class="btn" id="btn-fly" title="Toggle Free-Fly Camera (Hotkey: F)">✈ Free Fly (WASD)</button>
-    <button class="btn warm active" id="btn-day">☀ Miami Day</button>
-    <button class="btn" id="btn-night">🌙 Resort Night</button>
-    <button class="btn active" id="btn-compound">80m Altar Grid</button>
-    <a class="btn teal" href="./enshrouded_dome_planner.html" target="_blank">⬡ Dome Builder ↗</a>
+    <button class="btn" id="btn-fly" title="Toggle Free-Fly Camera (Hotkey: F)">✈ Free Fly</button>
+    <button class="btn teal" id="btn-open-vox" title="Export MagicaVoxel .vox for MagicaVoxel Preview & Flameforger">⬇ Export .vox</button>
+    <button class="btn warm active" id="btn-day">☀ Day</button>
+    <button class="btn" id="btn-night">🌙 Night</button>
+    <button class="btn active" id="btn-compound">80m Grid</button>
+    <a class="btn teal" href="./enshrouded_dome_planner.html" target="_blank">⬡ Dome ↗</a>
   </div>
 </div>
 
@@ -387,7 +409,46 @@
   <h3><span id="sb-title">Stage 8: Solid 12×12m Roof Dome, Roof Waterfalls &amp; SE Glider Launch</span><span id="sb-floor">Level 2</span></h3>
   <p id="sb-desc">Complete Miami Modern Mansion with solid 360° 12×12m dome directly above the shrine, roof water channel wrapping the dome into twin front waterfalls over the South Infinity Pool, and private SW Master spiral stair leading straight to the SE Glider Launch.</p>
   <div class="controls-hint">
-    <b>Controls:</b> Click <b>✈ Free Fly (WASD)</b> (or press <b>F</b>) to fly inside rooms with WASD + Mouse &bull; Orbit: Left-Drag Orbit, Right-Drag Pan, Scroll Zoom.
+    <b>Controls:</b> Click <b>✈ Free Fly</b> (or press <b>F</b>) to fly inside rooms with WASD + Mouse &bull; Click <b>⬇ Export .vox</b> for MagicaVoxel / Flameforger.
+  </div>
+</div>
+
+<!-- MAGIKAVOXEL .VOX EXPORT MODAL -->
+<div class="vox-modal-bg" id="vox-modal-bg">
+  <div class="vox-modal">
+    <h2>
+      <span>⬇ Export MagicaVoxel (.vox)</span>
+      <button class="btn" id="btn-close-vox">✕</button>
+    </h2>
+    <p>
+      Generates a standard <b>MagicaVoxel v150 (.vox)</b> binary (Z-Up) you can preview directly in <b>MagicaVoxel</b> or import into Enshrouded via <b>Flameforger (Build Copy Paste &amp; Blueprints)</b>.
+    </p>
+    <div>
+      <div class="sec-title" style="margin-bottom:5px;">1. Export Scope</div>
+      <div class="pill-grid" id="vox-scope-pills">
+        <button class="pill active" data-scope="mansion">Mansion Only (40×41m)<br><small style="opacity:.75;">80×82×42 @ 2×</small></button>
+        <button class="pill" data-scope="estate">Full 80m Estate + Pond &amp; Farms<br><small style="opacity:.75;">152×122×42 @ 2×</small></button>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title" style="margin-bottom:5px;">2. Voxel Scale &amp; Contents</div>
+      <div class="pill-grid" id="vox-scale-pills">
+        <button class="pill active" data-scale="2">2× Real Enshrouded (0.5m voxels)</button>
+        <button class="pill" data-scale="1">1× Compact Preview (1m cubes)</button>
+      </div>
+      <label class="toggle-row" style="margin-top:8px;">
+        <span>Structural Shell Only (strip beds, chests, water for Flameforger)</span>
+        <input type="checkbox" id="chk-vox-shell" checked />
+      </label>
+    </div>
+    <div>
+      <div class="sec-title" style="margin-bottom:5px;">Palette Key (Map Each Color in Flameforger)</div>
+      <div class="vox-pal-grid" id="vox-pal-grid"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;">
+      <span id="vox-stats" style="font-size:11.5px;color:#93c5fd;">Ready to export</span>
+      <button class="btn active" id="btn-download-vox" style="padding:8px 16px;font-size:12.5px;">⬇ Download .vox File</button>
+    </div>
   </div>
 </div>
 
@@ -1654,7 +1715,7 @@
     }
     const isFly = (camCtrl.mode === 'fly');
     document.getElementById('btn-fly').classList.toggle('active', isFly);
-    document.getElementById('btn-fly').textContent = isFly ? '◎ Exit Fly (F)' : '✈ Free Fly (WASD)';
+    document.getElementById('btn-fly').textContent = isFly ? '◎ Exit Fly' : '✈ Free Fly';
     document.getElementById('fly-hud').classList.toggle('visible', isFly);
     document.getElementById('crosshair').classList.toggle('visible', isFly && camCtrl.pointerLocked);
   }
@@ -1920,6 +1981,164 @@
   });
   document.getElementById('btn-toggle-sidebar').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+  // =========================================================================
+  // 9. MAGIKAVOXEL .VOX (v150) BINARY EXPORTER (Z-UP, PALETTE-MAPPED)
+  // =========================================================================
+  const VOX_ORDER = [
+    'white_limestone', 'ancient_stone', 'stained_glass', 'palmwood',
+    'iron_frame', 'luminescent', 'farm_soil', 'water',
+    'lily_pad', 'crop_foliage', 'magic_chest', 'artisan_station',
+    'bed_furniture', 'flame_shrine'
+  ];
+  const VOX_SHELL_MATS = new Set([
+    'white_limestone', 'ancient_stone', 'stained_glass', 'palmwood',
+    'iron_frame', 'luminescent', 'farm_soil'
+  ]);
+  const voxOpts = { scope: 'mansion', scale: 2, shellOnly: true };
+
+  function hexToRgba(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+  }
+
+  function getFilteredVoxInput() {
+    return voxels.filter(v => {
+      if (voxOpts.scope === 'mansion') {
+        if (v.x < -20 || v.x > 19 || v.z < -21 || v.z > 19) return false;
+      }
+      if (voxOpts.shellOnly && !VOX_SHELL_MATS.has(v.mat)) return false;
+      return true;
+    });
+  }
+
+  function buildVoxBuffer(list, scale) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const v of list) {
+      if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+      if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y;
+      if (v.z < minZ) minZ = v.z; if (v.z > maxZ) maxZ = v.z;
+    }
+    const sizeX = (maxX - minX + 1) * scale;
+    const sizeY = (maxZ - minZ + 1) * scale; // MagicaVoxel Y = depth (our Z)
+    const sizeZ = (maxY - minY + 1) * scale; // MagicaVoxel Z = UP (our Y)
+
+    if (sizeX > 256 || sizeY > 256 || sizeZ > 256) {
+      throw new Error(`VOX size ${sizeX}×${sizeY}×${sizeZ} exceeds 256 limit`);
+    }
+
+    const matIndex = {};
+    VOX_ORDER.forEach((k, i) => { matIndex[k] = i + 1; }); // 1-based palette indices
+
+    const totalVoxels = list.length * scale * scale * scale;
+    const sizeChunkLen = 12 + 12;
+    const xyziContentLen = 4 + totalVoxels * 4;
+    const xyziChunkLen = 12 + xyziContentLen;
+    const rgbaChunkLen = 12 + 1024;
+    const childrenLen = sizeChunkLen + xyziChunkLen + rgbaChunkLen;
+    const totalLen = 8 + 12 + childrenLen;
+
+    const buf = new ArrayBuffer(totalLen);
+    const dv = new DataView(buf);
+    const u8 = new Uint8Array(buf);
+    let off = 0;
+    const writeStr = (s) => { for (let i = 0; i < s.length; i++) u8[off++] = s.charCodeAt(i); };
+    const writeU32 = (n) => { dv.setUint32(off, n, true); off += 4; };
+
+    // Header
+    writeStr('VOX '); writeU32(150);
+    // MAIN
+    writeStr('MAIN'); writeU32(0); writeU32(childrenLen);
+    // SIZE
+    writeStr('SIZE'); writeU32(12); writeU32(0);
+    writeU32(sizeX); writeU32(sizeY); writeU32(sizeZ);
+    // XYZI
+    writeStr('XYZI'); writeU32(xyziContentLen); writeU32(0);
+    writeU32(totalVoxels);
+    for (const v of list) {
+      const ci = matIndex[v.mat] || 1;
+      const bx = (v.x - minX) * scale;
+      const by = (maxZ - v.z) * scale;
+      const bz = (v.y - minY) * scale;
+      for (let dx = 0; dx < scale; dx++) {
+        for (let dy = 0; dy < scale; dy++) {
+          for (let dz = 0; dz < scale; dz++) {
+            u8[off++] = bx + dx;
+            u8[off++] = by + dy;
+            u8[off++] = bz + dz;
+            u8[off++] = ci;
+          }
+        }
+      }
+    }
+    // RGBA (palette index i -> slot i-1)
+    writeStr('RGBA'); writeU32(1024); writeU32(0);
+    for (let i = 0; i < 256; i++) {
+      if (i < VOX_ORDER.length) {
+        const [r, g, b, a] = hexToRgba(MATERIALS[VOX_ORDER[i]].hex);
+        u8[off++] = r; u8[off++] = g; u8[off++] = b; u8[off++] = a;
+      } else {
+        u8[off++] = 0; u8[off++] = 0; u8[off++] = 0; u8[off++] = 255;
+      }
+    }
+    return { buf, sizeX, sizeY, sizeZ, totalVoxels };
+  }
+
+  function updateVoxModalUI() {
+    const list = getFilteredVoxInput();
+    const s = voxOpts.scale;
+    const total = list.length * s * s * s;
+    const palEl = document.getElementById('vox-pal-grid');
+    palEl.innerHTML = '';
+    const present = new Set(list.map(v => v.mat));
+    VOX_ORDER.forEach((k, idx) => {
+      if (!present.has(k)) return;
+      const item = document.createElement('div');
+      item.className = 'vox-pal-item';
+      item.innerHTML = `<span class="vox-pal-idx">#${idx + 1}</span>
+        <span class="swatch" style="background:${MATERIALS[k].hex};"></span>
+        <span>${MATERIALS[k].name}</span>`;
+      palEl.appendChild(item);
+    });
+    document.getElementById('vox-stats').textContent =
+      `${list.length.toLocaleString()} cubes → ${total.toLocaleString()} .vox voxels (${s}× scale)`;
+  }
+
+  const voxBg = document.getElementById('vox-modal-bg');
+  document.getElementById('btn-open-vox').addEventListener('click', () => { updateVoxModalUI(); voxBg.classList.add('open'); });
+  document.getElementById('btn-close-vox').addEventListener('click', () => voxBg.classList.remove('open'));
+  voxBg.addEventListener('click', e => { if (e.target === voxBg) voxBg.classList.remove('open'); });
+  document.getElementById('vox-scope-pills').addEventListener('click', e => {
+    const p = e.target.closest('.pill'); if (!p) return;
+    voxOpts.scope = p.dataset.scope;
+    document.querySelectorAll('#vox-scope-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+    updateVoxModalUI();
+  });
+  document.getElementById('vox-scale-pills').addEventListener('click', e => {
+    const p = e.target.closest('.pill'); if (!p) return;
+    voxOpts.scale = +p.dataset.scale;
+    document.querySelectorAll('#vox-scale-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+    updateVoxModalUI();
+  });
+  document.getElementById('chk-vox-shell').addEventListener('change', e => {
+    voxOpts.shellOnly = e.target.checked; updateVoxModalUI();
+  });
+  document.getElementById('btn-download-vox').addEventListener('click', () => {
+    const list = getFilteredVoxInput();
+    const res = buildVoxBuffer(list, voxOpts.scale);
+    const fname = `enshrouded_miami_${voxOpts.scope}_${voxOpts.scale}x_${voxOpts.shellOnly ? 'shell' : 'full'}.vox`;
+    const blob = new Blob([res.buf], { type: 'application/octet-stream' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    document.getElementById('vox-stats').textContent =
+      `Downloaded ${fname} (${res.sizeX}×${res.sizeY}×${res.sizeZ}, ${res.totalVoxels.toLocaleString()} voxels)`;
+  });
+  window.__exportVoxTest = (scope, scale, shellOnly) => {
+    voxOpts.scope = scope; voxOpts.scale = scale; voxOpts.shellOnly = shellOnly;
+    const res = buildVoxBuffer(getFilteredVoxInput(), scale);
+    return { sizeX: res.sizeX, sizeY: res.sizeY, sizeZ: res.sizeZ, totalVoxels: res.totalVoxels, bytes: res.buf.byteLength };
+  };
 
   buildMasterMansion();
   applyLighting(false);
