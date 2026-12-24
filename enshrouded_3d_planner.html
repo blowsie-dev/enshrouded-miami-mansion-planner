@@ -1951,28 +1951,57 @@
       setCameraMode(camCtrl.mode === 'fly' ? 'orbit' : 'fly');
       return;
     }
-    // Pressing WASD automatically enters Free-Fly if not already in it!
-    if (camCtrl.mode === 'orbit' && (code === 'KeyW' || code === 'KeyA' || code === 'KeyS' || code === 'KeyD')) {
-      setCameraMode('fly');
-    }
-    if (camCtrl.mode === 'fly') {
-      if (['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','Space','ShiftLeft','ShiftRight','ControlLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) {
-        if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
-        camCtrl.keys.add(code);
-      }
+    // Allow W/A/S/D + E/Q/Ctrl/Space/Shift smooth movement directly in BOTH Orbit & Free-Fly modes (just like ecplan viewer!)
+    if (['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','Space','ShiftLeft','ShiftRight','ControlLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) {
+      if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
+      camCtrl.keys.add(code);
     }
   });
   window.addEventListener('keyup', (e) => { camCtrl.keys.delete(e.code); });
   window.addEventListener('blur', () => { camCtrl.keys.clear(); });
 
+  // Multi-touch (1-finger orbit + 2-finger pinch-zoom & pan) + unified mouse controls
+  const touchPts = new Map();
+  let lastPinchDist = 0, lastPinchMid = null;
+  canvas.style.touchAction = 'none';
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') {
+      touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPts.size === 2) {
+        const [a, b] = Array.from(touchPts.values());
+        lastPinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        lastPinchMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        camCtrl.dragging = false;
+        return;
+      }
+    }
     camCtrl.dragging = true; camCtrl.dragMoved = false;
     camCtrl.panning = (e.button === 2 || e.shiftKey);
     camCtrl.lx = e.clientX; camCtrl.ly = e.clientY;
-    if (camCtrl.mode === 'orbit') canvas.setPointerCapture(e.pointerId);
+    if (camCtrl.mode === 'orbit') try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   });
   canvas.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch' && touchPts.has(e.pointerId)) {
+      touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPts.size === 2) {
+        const [a, b] = Array.from(touchPts.values());
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (lastPinchDist > 0) {
+          camCtrl.goalRadius = Math.max(2, Math.min(165, camCtrl.goalRadius * (lastPinchDist / Math.max(10, dist))));
+        }
+        if (lastPinchMid) {
+          const dx = mid.x - lastPinchMid.x, dy = mid.y - lastPinchMid.y;
+          const s = camCtrl.radius * 0.0018;
+          const r = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+          const u = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+          camCtrl.goalTarget.addScaledVector(r, -dx * s).addScaledVector(u, dy * s);
+        }
+        lastPinchDist = dist; lastPinchMid = mid;
+        return;
+      }
+    }
     if (camCtrl.mode === 'fly') {
       if (camCtrl.pointerLocked) {
         camCtrl.yaw   -= e.movementX * 0.0024;
@@ -2000,24 +2029,28 @@
         camCtrl.goalTheta -= dx * 0.0065;
         camCtrl.goalPhi = Math.max(0.05, Math.min(Math.PI * 0.485, camCtrl.goalPhi - dy * 0.0065));
       }
-    } else {
+    } else if (e.pointerType !== 'touch') {
       pickVoxel(e.clientX, e.clientY);
     }
   });
-  canvas.addEventListener('pointerup', e => {
+  const endPointer = e => {
+    touchPts.delete(e.pointerId);
+    if (touchPts.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
     if (camCtrl.mode === 'fly' && !camCtrl.dragMoved && e.button === 0 && !camCtrl.pointerLocked && canvas.requestPointerLock) {
       try { canvas.requestPointerLock(); } catch (_) {}
     }
     camCtrl.dragging = false;
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-  });
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     if (camCtrl.mode === 'fly') {
       camCtrl.flySpeed = Math.max(0.3, Math.min(3.5, camCtrl.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
       document.getElementById('fly-spd').textContent = `${camCtrl.flySpeed.toFixed(1)}×`;
     } else {
-      camCtrl.goalRadius = Math.max(10, Math.min(165, camCtrl.goalRadius * (1 + e.deltaY * 0.001)));
+      camCtrl.goalRadius = Math.max(2, Math.min(165, camCtrl.goalRadius * (1 + e.deltaY * 0.001)));
     }
   }, { passive: false });
 
@@ -2403,6 +2436,26 @@
       }
       camera.position.copy(camCtrl.pos);
     } else {
+      // Smooth WASD + E/Q/Ctrl/Shift gliding directly in Orbit mode (matching ecplan_3d_preview.html!)
+      const K = camCtrl.keys;
+      if (K.size > 0) {
+        flyForward.set(-Math.sin(camCtrl.theta), 0, -Math.cos(camCtrl.theta)).normalize();
+        flyRight.set(Math.cos(camCtrl.theta), 0, -Math.sin(camCtrl.theta)).normalize();
+        flyMove.set(0, 0, 0);
+        if (K.has('KeyW') || K.has('ArrowUp'))    flyMove.add(flyForward);
+        if (K.has('KeyS') || K.has('ArrowDown'))  flyMove.sub(flyForward);
+        if (K.has('KeyD') || K.has('ArrowRight')) flyMove.add(flyRight);
+        if (K.has('KeyA') || K.has('ArrowLeft'))  flyMove.sub(flyRight);
+        if (K.has('Space') || K.has('KeyE'))      flyMove.y += 1;
+        if (K.has('KeyQ') || K.has('KeyC') || K.has('ControlLeft')) flyMove.y -= 1;
+        if (flyMove.lengthSq() > 0) {
+          flyMove.normalize();
+          const boost = (K.has('ShiftLeft') || K.has('ShiftRight')) ? 2.4 : 1.0;
+          const spd = Math.max(10, camCtrl.radius * 0.45) * boost * dt;
+          camCtrl.goalTarget.addScaledVector(flyMove, spd);
+          camCtrl.goalTarget.y = Math.max(-4.5, Math.min(26, camCtrl.goalTarget.y));
+        }
+      }
       const k = 0.12;
       camCtrl.target.lerp(camCtrl.goalTarget, k);
       camCtrl.theta += (camCtrl.goalTheta - camCtrl.theta) * k;
