@@ -962,10 +962,17 @@
         u8[off++] = bx + dx; u8[off++] = by + dy; u8[off++] = bz + dz; u8[off++] = ci;
       }
     }
+    const ffHex = {
+      stained_glass: '#8ce6c8',    // Ectoplasm Block
+      white_limestone: '#b9a27a',  // Limestone Block
+      ancient_stone: '#c5c5ae',    // Ancient Stone Block
+      luminescent: '#b4e6f0',      // Blue Luminescent Block
+      iron_frame: '#6e6e76'        // Iron Block
+    };
     ws('RGBA'); wu(1024); wu(0);
     for (let i = 0; i < 256; i++) {
       if (i < order.length) {
-        const n = parseInt(MATS[order[i]].hex.slice(1), 16);
+        const n = parseInt((ffHex[order[i]] || MATS[order[i]].hex).slice(1), 16);
         u8[off++] = (n >> 16) & 255; u8[off++] = (n >> 8) & 255; u8[off++] = n & 255; u8[off++] = 255;
       } else { u8[off++] = 0; u8[off++] = 0; u8[off++] = 0; u8[off++] = 255; }
     }
