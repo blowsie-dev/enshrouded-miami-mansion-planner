@@ -426,8 +426,8 @@
     <div>
       <div class="sec-title" style="margin-bottom:5px;">1. Export Scope</div>
       <div class="pill-grid" id="vox-scope-pills">
-        <button class="pill active" data-scope="mansion">Mansion Only (40×41m)<br><small style="opacity:.75;">80×82×42 @ 2×</small></button>
-        <button class="pill" data-scope="estate">Full 80m Estate + Pond &amp; Farms<br><small style="opacity:.75;">152×122×42 @ 2×</small></button>
+        <button class="pill" data-scope="mansion">Mansion Only (40×41m)<br><small style="opacity:.75;">80×82×42 @ 2×</small></button>
+        <button class="pill active" data-scope="estate">Full 80m Estate + Pond &amp; Farms<br><small style="opacity:.75;">152×122×42 @ 2×</small></button>
       </div>
     </div>
     <div>
@@ -437,8 +437,16 @@
         <button class="pill" data-scale="1">1× Compact Preview (1m cubes)</button>
       </div>
       <label class="toggle-row" style="margin-top:8px;">
-        <span>Structural Shell Only (strip beds, chests, water for Flameforger)</span>
+        <span>Structural Shell Only (strip beds, chests, water)</span>
         <input type="checkbox" id="chk-vox-shell" checked />
+      </label>
+      <label class="toggle-row" style="margin-top:5px;">
+        <span>Leave Window &amp; Railing Openings Empty (for real Iron Frames)</span>
+        <input type="checkbox" id="chk-vox-openwin" checked />
+      </label>
+      <label class="toggle-row" style="margin-top:5px;">
+        <span>Exact Flameforger Material Palette (auto-maps final blocks!)</span>
+        <input type="checkbox" id="chk-vox-ffpal" checked />
       </label>
     </div>
     <div>
@@ -1995,7 +2003,17 @@
     'white_limestone', 'ancient_stone', 'stained_glass', 'palmwood',
     'iron_frame', 'luminescent', 'farm_soil'
   ]);
-  const voxOpts = { scope: 'mansion', scale: 2, shellOnly: true };
+  // Exact RGB colors from Flameforger's vox_import.MATERIALS so Flameforger auto-maps 100% exact final Enshrouded GUIDs!
+  const FLAMEFORGER_PALETTE = {
+    white_limestone: { hex: '#b9a27a', ffName: 'Limestone Block' },
+    ancient_stone:   { hex: '#c5c5ae', ffName: 'Ancient Stone Block' },
+    stained_glass:   { hex: '#8ce6c8', ffName: 'Ectoplasm Block (Dome)' },
+    palmwood:        { hex: '#aa8250', ffName: 'Palm Wood Block' },
+    iron_frame:      { hex: '#6e6e76', ffName: 'Iron Block' },
+    luminescent:     { hex: '#b4e6f0', ffName: 'Blue Luminescent Block' },
+    farm_soil:       { hex: '#614b36', ffName: 'Fertilised Farm Soil' }
+  };
+  const voxOpts = { scope: 'estate', scale: 2, shellOnly: true, openWindows: true, ffPalette: true };
 
   function hexToRgba(hex) {
     const n = parseInt(hex.slice(1), 16);
@@ -2008,6 +2026,7 @@
         if (v.x < -20 || v.x > 19 || v.z < -21 || v.z > 19) return false;
       }
       if (voxOpts.shellOnly && !VOX_SHELL_MATS.has(v.mat)) return false;
+      if (voxOpts.openWindows && v.mat === 'iron_frame') return false;
       return true;
     });
   }
@@ -2075,7 +2094,9 @@
     writeStr('RGBA'); writeU32(1024); writeU32(0);
     for (let i = 0; i < 256; i++) {
       if (i < VOX_ORDER.length) {
-        const [r, g, b, a] = hexToRgba(MATERIALS[VOX_ORDER[i]].hex);
+        const mk = VOX_ORDER[i];
+        const useHex = (voxOpts.ffPalette && FLAMEFORGER_PALETTE[mk]) ? FLAMEFORGER_PALETTE[mk].hex : MATERIALS[mk].hex;
+        const [r, g, b, a] = hexToRgba(useHex);
         u8[off++] = r; u8[off++] = g; u8[off++] = b; u8[off++] = a;
       } else {
         u8[off++] = 0; u8[off++] = 0; u8[off++] = 0; u8[off++] = 255;
@@ -2093,11 +2114,14 @@
     const present = new Set(list.map(v => v.mat));
     VOX_ORDER.forEach((k, idx) => {
       if (!present.has(k)) return;
+      const ff = voxOpts.ffPalette && FLAMEFORGER_PALETTE[k];
+      const swHex = ff ? ff.hex : MATERIALS[k].hex;
+      const lbl = ff ? ff.ffName : MATERIALS[k].name;
       const item = document.createElement('div');
       item.className = 'vox-pal-item';
       item.innerHTML = `<span class="vox-pal-idx">#${idx + 1}</span>
-        <span class="swatch" style="background:${MATERIALS[k].hex};"></span>
-        <span>${MATERIALS[k].name}</span>`;
+        <span class="swatch" style="background:${swHex};"></span>
+        <span>${lbl}</span>`;
       palEl.appendChild(item);
     });
     document.getElementById('vox-stats').textContent =
@@ -2123,10 +2147,16 @@
   document.getElementById('chk-vox-shell').addEventListener('change', e => {
     voxOpts.shellOnly = e.target.checked; updateVoxModalUI();
   });
+  document.getElementById('chk-vox-openwin').addEventListener('change', e => {
+    voxOpts.openWindows = e.target.checked; updateVoxModalUI();
+  });
+  document.getElementById('chk-vox-ffpal').addEventListener('change', e => {
+    voxOpts.ffPalette = e.target.checked; updateVoxModalUI();
+  });
   document.getElementById('btn-download-vox').addEventListener('click', () => {
     const list = getFilteredVoxInput();
     const res = buildVoxBuffer(list, voxOpts.scale);
-    const fname = `enshrouded_miami_${voxOpts.scope}_${voxOpts.scale}x_${voxOpts.shellOnly ? 'shell' : 'full'}.vox`;
+    const fname = `enshrouded_miami_${voxOpts.scope}_${voxOpts.scale}x_${voxOpts.openWindows ? 'openwin' : 'solid'}.vox`;
     const blob = new Blob([res.buf], { type: 'application/octet-stream' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = fname; a.click();
@@ -2134,10 +2164,14 @@
     document.getElementById('vox-stats').textContent =
       `Downloaded ${fname} (${res.sizeX}×${res.sizeY}×${res.sizeZ}, ${res.totalVoxels.toLocaleString()} voxels)`;
   });
-  window.__exportVoxTest = (scope, scale, shellOnly) => {
+  window.__exportVoxBase64 = (scope, scale, shellOnly, openWindows, ffPalette) => {
     voxOpts.scope = scope; voxOpts.scale = scale; voxOpts.shellOnly = shellOnly;
+    voxOpts.openWindows = openWindows; voxOpts.ffPalette = ffPalette;
     const res = buildVoxBuffer(getFilteredVoxInput(), scale);
-    return { sizeX: res.sizeX, sizeY: res.sizeY, sizeZ: res.sizeZ, totalVoxels: res.totalVoxels, bytes: res.buf.byteLength };
+    const u8 = new Uint8Array(res.buf);
+    let bin = '';
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return { b64: btoa(bin), sizeX: res.sizeX, sizeY: res.sizeY, sizeZ: res.sizeZ, totalVoxels: res.totalVoxels };
   };
 
   buildMasterMansion();
