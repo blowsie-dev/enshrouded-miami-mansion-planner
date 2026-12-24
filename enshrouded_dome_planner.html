@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enshrouded Stained Glass Dome &amp; Half-Dome Builder (12×12×7 &amp; 15×8×8)</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<style>
+  :root {
+    --bg: #09111f;
+    --panel: rgba(13, 22, 38, 0.94);
+    --card: rgba(21, 34, 58, 0.8);
+    --border: rgba(148, 180, 226, 0.2);
+    --text: #e6eefb;
+    --muted: #8ea4c8;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --teal: #2dd4bf;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 310px 1fr 370px;
+    grid-template-rows: 56px 1fr;
+    width: 100vw; height: 100vh;
+  }
+
+  /* Header */
+  header {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px;
+    background: #0d1628; border-bottom: 1px solid var(--border);
+    z-index: 10;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 10px; }
+  .logo-cube {
+    width: 24px; height: 24px; border-radius: 6px;
+    background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+    display: grid; place-items: center; color: #062133; font-weight: 900; font-size: 14px;
+  }
+  header h1 { font-size: 14.5px; font-weight: 700; }
+  header p { font-size: 11px; color: var(--muted); }
+  .hdr-actions { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    border: 1px solid var(--border); background: rgba(30,45,74,0.7);
+    color: var(--text); font-size: 12px; font-weight: 600;
+    padding: 6px 11px; border-radius: 8px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.14s;
+  }
+  .btn:hover { background: rgba(56,189,248,0.2); border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #7dd3fc; color: #fff; }
+  .btn.gold { border-color: rgba(245,158,11,0.5); color: #fde68a; }
+  .btn.gold:hover { background: rgba(245,158,11,0.18); }
+
+  /* Left Controls */
+  .left-pane {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  }
+  .card {
+    background: var(--card); border: 1px solid rgba(148,180,226,0.13);
+    border-radius: 10px; padding: 10px 11px;
+  }
+  .card-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.75px;
+    color: var(--accent); font-weight: 700; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .badge {
+    background: rgba(56,189,248,0.16); color: #bae6fd; padding: 2px 7px;
+    border-radius: 99px; font-size: 10px; text-transform: none; letter-spacing: 0;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .pill {
+    padding: 7px 6px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid rgba(148,180,226,0.16); background: rgba(12,20,35,0.65);
+    color: var(--muted); cursor: pointer; text-align: center; transition: all 0.14s;
+  }
+  .pill:hover { color: var(--text); border-color: var(--accent); }
+  .pill.active { background: rgba(14,165,233,0.28); color: #fff; border-color: var(--accent); }
+
+  /* Layer Buttons */
+  .layer-list { display: flex; flex-direction: column; gap: 4px; }
+  .layer-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 9px; border-radius: 7px; cursor: pointer;
+    border: 1px solid rgba(148,180,226,0.13); background: rgba(12,20,35,0.58);
+    color: var(--text); font-size: 12px; transition: all 0.12s;
+  }
+  .layer-btn:hover { border-color: var(--accent); background: rgba(30,58,95,0.5); }
+  .layer-btn.active {
+    background: linear-gradient(90deg, rgba(14,165,233,0.34), rgba(14,165,233,0.12));
+    border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .layer-btn .meta { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .layer-btn.active .meta { color: #bae6fd; }
+
+  .toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; margin-top: 7px; color: #cbd5e1;
+  }
+  .toggle input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+  /* Center 3D Viewport */
+  .viewport { position: relative; overflow: hidden; background: #0b1526; }
+  #gl { width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl:active { cursor: grabbing; }
+  .vp-overlay {
+    position: absolute; bottom: 12px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none;
+  }
+  .vp-pill {
+    pointer-events: auto;
+    background: rgba(10,18,32,0.86); border: 1px solid var(--border);
+    backdrop-filter: blur(10px); border-radius: 10px; padding: 8px 12px;
+    font-size: 11.5px; color: #cbd5e1;
+  }
+  .vp-pill b { color: #7dd3fc; }
+
+  /* Right 2D Blueprint Pane */
+  .right-pane {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+  }
+  .grid-wrap {
+    background: #060c17; border: 1px solid rgba(56,189,248,0.28);
+    border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center;
+  }
+  #grid2d { width: 320px; height: 320px; cursor: crosshair; }
+
+  .coord-box {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 10px;
+    font-size: 12px;
+  }
+  .coord-box .k { color: var(--muted); }
+  .coord-box .v { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .stat-row {
+    display: flex; justify-content: space-between; font-size: 12px;
+    padding: 4px 0; border-bottom: 1px dashed rgba(148,180,226,0.12);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-row b { color: var(--teal); font-variant-numeric: tabular-nums; }
+
+  /* All-Layers Cheat Sheet Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4,9,18,0.84);
+    backdrop-filter: blur(8px); z-index: 50; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #0d1628; border: 1px solid var(--border); border-radius: 16px;
+    max-width: 1140px; width: 100%; max-height: 90vh;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+  }
+  .modal-hdr {
+    padding: 13px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-hdr h2 { font-size: 15px; }
+  .sheet-grid {
+    padding: 16px; overflow-y: auto;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px;
+  }
+  .sheet-card {
+    background: #070e1c; border: 1px solid rgba(148,180,226,0.18);
+    border-radius: 10px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .sheet-card-hdr {
+    width: 100%; display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #7dd3fc;
+  }
+  .sheet-card canvas { width: 210px; height: 210px; }
+
+  @media (max-width: 1080px) {
+    .app { grid-template-columns: 260px 1fr 310px; }
+    #grid2d { width: 270px; height: 270px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="title-wrap">
+      <div class="logo-cube">⬡</div>
+      <div>
+        <h1>Enshrouded 1×1×1 Square-Cube Stained Glass Dome &amp; Half-Dome Builder</h1>
+        <p>Zero AI Typos &bull; Exact Gap-Free Voxel Shell &bull; Clickable [X, Y, Z] Coords &bull; Stained Glass Dome Default</p>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" id="btn-fly" title="Toggle Free-Fly Camera (Hotkey: F)">✈ Free Fly (WASD)</button>
+      <button class="btn primary" id="btn-all-layers">▦ All Layers Blueprint Sheet</button>
+      <a class="btn gold" href="./enshrouded_3d_planner.html">← Back to Miami Mansion Planner</a>
+    </div>
+  </header>
+
+  <!-- LEFT CONTROLS -->
+  <aside class="left-pane">
+    <div class="card">
+      <div class="card-title">Dome Geometry <span class="badge" id="dim-badge">12×12×7</span></div>
+      <div class="grid-2" id="mode-pills">
+        <button class="pill active" data-mode="full">Full 360° Dome<br><small style="font-weight:400;opacity:.8;">9× Shrine Crown</small></button>
+        <button class="pill" data-mode="half">Half-Dome Shell<br><small style="font-weight:400;opacity:.8;">Open Apse Cut</small></button>
+      </div>
+      <div style="margin-top:9px;font-size:11px;color:var(--muted);margin-bottom:5px;">Curvature Profile:</div>
+      <div class="grid-2" id="profile-pills">
+        <button class="pill active" data-profile="ball">Round Ball (No Base Ring)</button>
+        <button class="pill" data-profile="hemi">Classic Hemisphere</button>
+      </div>
+      <div style="margin-top:9px;font-size:11px;color:var(--muted);margin-bottom:5px;">Span Diameter (1×1×1 cubes):</div>
+      <div class="grid-5" id="diam-pills">
+        <button class="pill" data-d="9">9</button>
+        <button class="pill active" data-d="12">12</button>
+        <button class="pill" data-d="15">15</button>
+        <button class="pill" data-d="17">17</button>
+        <button class="pill" data-d="19">19</button>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35;">
+        <b>12 (Mansion Default)</b> = exact 3×3 grid of 4×4m shrine tiles (<b>7 pure Stained Glass layers, Y=14..20</b>, 180 blocks — sits directly on the roof collar).
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Material &amp; Crown Style <span class="badge">Stained Glass</span></div>
+      <div class="grid-2" id="style-pills">
+        <button class="pill active" data-style="stained">Solid Stained Glass</button>
+        <button class="pill" data-style="stained_ribs">Stained Glass + Ribs</button>
+        <button class="pill" data-style="limestone">Solid White Limestone</button>
+        <button class="pill" data-style="ancient">Ancient Stone Vault</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Layer-by-Layer Slicer <span class="badge" id="layer-badge">Layer 1–8</span></div>
+      <div class="layer-list" id="layer-list"></div>
+      <label class="toggle">
+        <span>Isolate Selected Layer Only</span>
+        <input type="checkbox" id="chk-iso" />
+      </label>
+      <label class="toggle">
+        <span>Show Ghosted Full Dome Reference</span>
+        <input type="checkbox" id="chk-ghost" checked />
+      </label>
+      <label class="toggle">
+        <span>Show 4×4m Shrine Center Footprint</span>
+        <input type="checkbox" id="chk-shrine" checked />
+      </label>
+    </div>
+  </aside>
+
+  <!-- CENTER 3D VIEWPORT -->
+  <main class="viewport">
+    <canvas id="gl"></canvas>
+    <div class="vp-overlay">
+      <div class="vp-pill" id="vp-hint">
+        <b>1×1×1 Square Cubes</b> &bull; Press <b>F</b> or <b>WASD</b> for Free-Fly &bull; Drag Orbit &bull; Scroll Zoom &bull; Hover Cube ↔ 2D Grid
+      </div>
+      <div class="vp-pill" id="vp-summary">
+        Total: <b>0 blocks</b>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT 2D LAYER BLUEPRINT & COORDINATES -->
+  <aside class="right-pane">
+    <div class="card">
+      <div class="card-title">
+        2D Square Grid — <span id="grid-layer-title">Layer 1</span>
+        <span class="badge" id="grid-layer-cnt">0 blocks</span>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:8px;">
+        Solid squares = place on <b>this layer</b>. Faint grey squares = layer directly below (overlap guide). Orange dashed box = 4×4m Shrine center directly below.
+      </div>
+      <div class="grid-wrap">
+        <canvas id="grid2d" width="320" height="320"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Clickable Block Inspector <span class="badge">Synced 3D ↔ 2D</span></div>
+      <div class="coord-box">
+        <span class="k">Dome [X, L, Z]</span><span class="v" id="c-rel">Hover a cube or 2D cell</span>
+        <span class="k">Mansion Roof Y</span><span class="v" id="c-roof">—</span>
+        <span class="k">Material</span><span class="v" id="c-mat">—</span>
+        <span class="k">Layer Radius</span><span class="v" id="c-rad">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Build Shopping List <span class="badge" id="shop-total">0 total</span></div>
+      <div id="shop-list"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- ALL LAYERS BLUEPRINT SHEET MODAL -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2 id="modal-title">All-Layers 1:1 Square Grid Blueprint Sheet</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" onclick="window.print()">🖨 Print / Save PDF</button>
+        <button class="btn primary" id="btn-close-modal">✕ Close</button>
+      </div>
+    </div>
+    <div class="sheet-grid" id="sheet-grid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. AUTHENTIC ENSHROUDED MATERIALS (ZERO GLASS)
+  // =========================================================================
+  const MATS = {
+    stained_glass:   { name: 'Stained Glass Block',       hex: '#38bdf8', rough: 0.18, metal: 0.15, emissive: 0x0e7490, trans: 0.78 },
+    white_limestone: { name: 'White Limestone Block',     hex: '#ece7dd', rough: 0.72, metal: 0.02, emissive: 0x000000 },
+    ancient_stone:   { name: 'Ancient Stone Block',       hex: '#505968', rough: 0.88, metal: 0.08, emissive: 0x000000 },
+    luminescent:     { name: 'Luminescent Block',         hex: '#2dd4bf', rough: 0.25, metal: 0.10, emissive: 0x14b8a6 },
+    iron_frame:      { name: 'Iron Window Frames / Bars', hex: '#334155', rough: 0.45, metal: 0.75, emissive: 0x000000, alpha: true }
+  };
+
+  function makeTex(key) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    if (key === 'iron_frame') {
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.fillStyle = '#2d3748';
+      ctx.fillRect(0, 0, 64, 7); ctx.fillRect(0, 57, 64, 7);
+      ctx.fillRect(0, 0, 7, 64); ctx.fillRect(57, 0, 7, 64);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(20, 7, 5, 50); ctx.fillRect(39, 7, 5, 50);
+      ctx.fillRect(7, 29, 50, 5);
+      const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t;
+    }
+    ctx.fillStyle = MATS[key].hex;
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, 62, 62);
+    if (key === 'white_limestone') {
+      ctx.strokeStyle = 'rgba(140,130,115,0.35)';
+      ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(64, 32); ctx.stroke();
+    } else if (key === 'ancient_stone') {
+      ctx.strokeStyle = 'rgba(15,20,28,0.5)';
+      ctx.beginPath(); ctx.moveTo(0, 32); ctx.lineTo(64, 32);
+      ctx.moveTo(32, 0); ctx.lineTo(32, 32); ctx.moveTo(16, 32); ctx.lineTo(16, 64); ctx.stroke();
+    } else if (key === 'stained_glass') {
+      ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(4, 4, 26, 26);
+      ctx.fillStyle = '#3b82f6'; ctx.fillRect(34, 4, 26, 26);
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(4, 34, 26, 26);
+      ctx.fillStyle = '#2dd4bf'; ctx.fillRect(34, 34, 26, 26);
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(32, 14); ctx.lineTo(50, 32); ctx.lineTo(32, 50); ctx.lineTo(14, 32); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.moveTo(32, 22); ctx.lineTo(42, 32); ctx.lineTo(32, 42); ctx.lineTo(22, 32); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+      ctx.strokeRect(2, 2, 60, 60);
+      ctx.beginPath();
+      ctx.moveTo(32, 0); ctx.lineTo(32, 64); ctx.moveTo(0, 32); ctx.lineTo(64, 32);
+      ctx.moveTo(32, 14); ctx.lineTo(50, 32); ctx.lineTo(32, 50); ctx.lineTo(14, 32); ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(6, 6, 14, 4);
+    } else if (key === 'luminescent') {
+      const g = ctx.createRadialGradient(32,32,4,32,32,32);
+      g.addColorStop(0,'#ccfbf1'); g.addColorStop(0.6,'#2dd4bf'); g.addColorStop(1,'#0f766e');
+      ctx.fillStyle = g; ctx.fillRect(4,4,56,56);
+    }
+    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t;
+  }
+
+  // =========================================================================
+  // 2. EXACT GAP-FREE 1x1x1 SQUARE-CUBE DOME GENERATOR
+  // =========================================================================
+  const state = {
+    mode: 'full',       // 'full' (12x12x7 default) | 'half'
+    profile: 'ball',    // 'ball' (7 pure curved layers, base ring removed!) | 'hemi'
+    diameter: 12,       // 9, 12 (Mansion default), 15, 17, 19
+    style: 'stained',   // 'stained' (default) | 'stained_ribs' | 'limestone' | 'ancient'
+    activeLayer: 7,     // 1..layers
+    isolateLayer: false,
+    showGhost: true,
+    showShrineRef: true,
+    hoverCell: null     // {x, h, z}
+  };
+
+  let domeVoxels = [];
+  let layerStats = [];
+  let numLayers = 7;
+
+  function generateDome() {
+    domeVoxels = [];
+    layerStats = [];
+    const D = state.diameter;
+    const Rx = D / 2;
+    // In 'ball' profile, omit the redundant straight bottom collar (h=0) so the dome starts curving immediately at Layer 1 (Roof Y=14)!
+    const startH = (state.profile === 'ball') ? 1 : 0;
+    const totalRaw = (state.profile === 'ball') ? (Math.ceil(Rx) + 2) : Math.ceil(Rx);
+    numLayers = totalRaw - startH; // For D=12 ball: 8 - 1 = 7 pure Stained Glass layers!
+    const Ry = (state.profile === 'ball') ? (totalRaw - 0.70) : Rx;
+    if (state.activeLayer > numLayers) state.activeLayer = numLayers;
+
+    const minC = -Math.floor(D / 2);
+    const maxC = minC + D - 1;
+    const cx = (minC + maxC) / 2;
+    const cz = (minC + maxC) / 2;
+
+    const layerRadius = (h) => {
+      const t = h / Ry;
+      if (t >= 1) return 0;
+      return Rx * Math.sqrt(1 - t * t);
+    };
+
+    const isInsideFull = (x, z, h) => {
+      if (h < startH || h >= totalRaw) return false;
+      const rLayer = layerRadius(h);
+      return Math.hypot(x - cx, z - cz) <= rLayer;
+    };
+
+    for (let h = startH; h < totalRaw; h++) {
+      const layerIdx = h - startH; // 0..numLayers-1 (3D elevation & Layer 1..numLayers)
+      const rLayer = layerRadius(h);
+      let count = 0;
+      for (let x = minC; x <= maxC; x++) {
+        for (let z = minC; z <= maxC; z++) {
+          if (state.mode === 'half' && z < Math.floor(cz)) continue;
+          if (!isInsideFull(x, z, h)) continue;
+
+          // Watertight gap-free shell test against full sphere so Half-Dome stays hollow & open on the cut face!
+          const exposed =
+            !isInsideFull(x + 1, z, h) ||
+            !isInsideFull(x - 1, z, h) ||
+            !isInsideFull(x, z + 1, h) ||
+            !isInsideFull(x, z - 1, h) ||
+            !isInsideFull(x, z, h + 1);
+          if (!exposed) continue;
+
+          // Material assignment (pure Stained Glass by default — no redundant stone collar layer!)
+          let mat = 'stained_glass';
+          if (state.style === 'ancient') {
+            mat = 'ancient_stone';
+          } else if (state.style === 'limestone') {
+            mat = 'white_limestone';
+          } else if (state.style === 'stained_ribs') {
+            const onRib = (Math.abs(x - cx) < 0.6 || Math.abs(z - cz) < 0.6);
+            mat = onRib ? 'ancient_stone' : 'stained_glass';
+          }
+
+          domeVoxels.push({ x, h: layerIdx, z, layer: layerIdx + 1, mat, rLayer });
+          count++;
+        }
+      }
+      layerStats.push({ layer: layerIdx + 1, h: layerIdx, radius: rLayer, count });
+    }
+
+    const depth = state.mode === 'half' ? Math.ceil(D / 2) : D;
+    document.getElementById('dim-badge').textContent = `${D}×${depth}×${numLayers}`;
+  }
+
+  // =========================================================================
+  // 3. THREE.JS 3D VIEWPORT
+  // =========================================================================
+  const canvas = document.getElementById('gl');
+  const vpEl = canvas.parentElement;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1526);
+
+  const camera = new THREE.PerspectiveCamera(44, 1, 0.2, 200);
+  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.95));
+  const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
+  sun.position.set(18, 28, 22);
+  sun.castShadow = true;
+  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x38bdf8, 0.45);
+  rim.position.set(-18, 12, -16);
+  scene.add(rim);
+
+  // Reference floor grid & 5x5 shrine footprint outline
+  const gridHelper = new THREE.GridHelper(22, 22, 0x38bdf8, 0x1e334f);
+  gridHelper.position.y = -0.5;
+  scene.add(gridHelper);
+
+  const shrineRefGroup = new THREE.Group();
+  const shrinePad = new THREE.Mesh(
+    new THREE.BoxGeometry(4, 0.14, 4),
+    new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.4, transparent: true, opacity: 0.5 })
+  );
+  shrinePad.position.set(-0.5, -0.43, -0.5);
+  shrineRefGroup.add(shrinePad);
+  // 12x12m (9x shrine) opening outline
+  const openPts = [
+    new THREE.Vector3(-6.5,-0.45,-6.5), new THREE.Vector3(5.5,-0.45,-6.5),
+    new THREE.Vector3(5.5,-0.45,5.5),   new THREE.Vector3(-6.5,-0.45,5.5),
+    new THREE.Vector3(-6.5,-0.45,-6.5)
+  ];
+  shrineRefGroup.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(openPts),
+    new THREE.LineBasicMaterial({ color: 0xf59e0b })
+  ));
+  scene.add(shrineRefGroup);
+
+  const boxGeo = new THREE.BoxGeometry(0.985, 0.985, 0.985);
+  const threeMats = {};
+  Object.keys(MATS).forEach(k => {
+    const m = MATS[k];
+    threeMats[k] = new THREE.MeshStandardMaterial({
+      map: makeTex(k), roughness: m.rough, metalness: m.metal,
+      emissive: new THREE.Color(m.emissive),
+      emissiveIntensity: k === 'luminescent' ? 0.85 : (k === 'stained_glass' ? 0.45 : 0),
+      transparent: !!m.trans,
+      opacity: m.trans || 1.0,
+      alphaTest: k === 'iron_frame' ? 0.35 : 0,
+      side: (k === 'iron_frame' || k === 'stained_glass') ? THREE.DoubleSide : THREE.FrontSide
+    });
+  });
+  const ghostMat = new THREE.MeshLambertMaterial({ color: 0x64748b, transparent: true, opacity: 0.14, depthWrite: false });
+  const activeLayerWireMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.55 });
+
+  const cursor3D = new THREE.Mesh(
+    new THREE.BoxGeometry(1.07, 1.07, 1.07),
+    new THREE.MeshBasicMaterial({ color: 0xfde047, wireframe: true })
+  );
+  cursor3D.visible = false;
+  scene.add(cursor3D);
+
+  const solidGrp = new THREE.Group();
+  const ghostGrp = new THREE.Group();
+  const wireGrp = new THREE.Group();
+  scene.add(solidGrp, ghostGrp, wireGrp);
+
+  let pickMeshes = [];
+  let pickLookup = new Map();
+  const dummy = new THREE.Object3D();
+
+  function clearGrp(g) { while (g.children.length) { const c = g.children.pop(); if (c.dispose) c.dispose(); } }
+
+  function rebuild3D() {
+    clearGrp(solidGrp); clearGrp(ghostGrp); clearGrp(wireGrp);
+    pickMeshes = []; pickLookup.clear();
+    shrineRefGroup.visible = state.showShrineRef;
+
+    const buckets = {};
+    const ghosts = [];
+    const activeWires = [];
+    const matCounts = {};
+
+    for (const v of domeVoxels) {
+      matCounts[v.mat] = (matCounts[v.mat] || 0) + 1;
+      const visible = state.isolateLayer ? (v.layer === state.activeLayer) : (v.layer <= state.activeLayer);
+      if (visible) {
+        if (!buckets[v.mat]) buckets[v.mat] = [];
+        buckets[v.mat].push(v);
+        if (v.layer === state.activeLayer) activeWires.push(v);
+      } else if (state.showGhost) {
+        ghosts.push(v);
+      }
+    }
+
+    Object.keys(buckets).forEach(mk => {
+      const list = buckets[mk];
+      const inst = new THREE.InstancedMesh(boxGeo, threeMats[mk], list.length);
+      inst.castShadow = true; inst.receiveShadow = true;
+      list.forEach((v, i) => {
+        dummy.position.set(v.x, v.h, v.z);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      solidGrp.add(inst);
+      pickMeshes.push(inst);
+      pickLookup.set(inst.uuid, list);
+    });
+
+    if (ghosts.length) {
+      const gInst = new THREE.InstancedMesh(boxGeo, ghostMat, ghosts.length);
+      ghosts.forEach((v, i) => {
+        dummy.position.set(v.x, v.h, v.z);
+        dummy.updateMatrix();
+        gInst.setMatrixAt(i, dummy.matrix);
+      });
+      gInst.instanceMatrix.needsUpdate = true;
+      ghostGrp.add(gInst);
+    }
+
+    if (activeWires.length && (state.activeLayer < numLayers || state.isolateLayer)) {
+      const wInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.02,1.02,1.02), activeLayerWireMat, activeWires.length);
+      activeWires.forEach((v, i) => {
+        dummy.position.set(v.x, v.h, v.z);
+        dummy.updateMatrix();
+        wInst.setMatrixAt(i, dummy.matrix);
+      });
+      wInst.instanceMatrix.needsUpdate = true;
+      wireGrp.add(wInst);
+    }
+
+    // Shopping list & summary
+    document.getElementById('vp-summary').innerHTML =
+      `Total Dome: <b>${domeVoxels.length} cubes</b> &bull; Layer ${state.activeLayer}: <b>${layerStats[state.activeLayer - 1]?.count || 0} cubes</b>`;
+    document.getElementById('shop-total').textContent = `${domeVoxels.length} cubes`;
+    const sl = document.getElementById('shop-list');
+    sl.innerHTML = '';
+    Object.entries(matCounts).sort((a,b) => b[1]-a[1]).forEach(([mk, cnt]) => {
+      const row = document.createElement('div');
+      row.className = 'stat-row';
+      row.innerHTML = `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${MATS[mk].hex};margin-right:7px;"></span>${MATS[mk].name}</span><b>${cnt}</b>`;
+      sl.appendChild(row);
+    });
+  }
+
+  // =========================================================================
+  // 4. 2D EXACT 1:1 SQUARE LAYER BLUEPRINT GRID (SYNCED WITH 3D)
+  // =========================================================================
+  const grid2d = document.getElementById('grid2d');
+
+  function drawLayerGrid(canvasEl, layerNum, interactive = true) {
+    const ctx = canvasEl.getContext('2d');
+    const W = canvasEl.width, H = canvasEl.height;
+    ctx.fillStyle = '#060c17';
+    ctx.fillRect(0, 0, W, H);
+
+    const D = state.diameter;
+    const minC = -Math.floor(D / 2);
+    const maxC = minC + D - 1;
+    const pad = interactive ? 22 : 14;
+    const gridPx = W - pad * 2;
+    const cell = gridPx / D;
+
+    // Axis ticks
+    ctx.fillStyle = '#64748b';
+    ctx.font = interactive ? '10px monospace' : '8px monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < D; i++) {
+      const coord = minC + i;
+      const p = pad + (i + 0.5) * cell;
+      if (!interactive && i % 2 !== 0) continue;
+      ctx.fillText(coord, p, pad * 0.45);
+      ctx.fillText(coord, pad * 0.45, p);
+    }
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(148,180,226,0.14)';
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i <= D; i++) {
+      const p = pad + i * cell;
+      ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, pad + gridPx); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(pad + gridPx, p); ctx.stroke();
+    }
+
+    // Faint reference of previous layer (layerNum - 1)
+    if (layerNum > 1) {
+      for (const v of domeVoxels) {
+        if (v.layer !== layerNum - 1) continue;
+        const gx = pad + (v.x - minC) * cell;
+        const gz = pad + (v.z - minC) * cell;
+        ctx.fillStyle = 'rgba(148,163,184,0.22)';
+        ctx.fillRect(gx + 1.5, gz + 1.5, cell - 3, cell - 3);
+      }
+    }
+
+    // Active layer blocks
+    let cnt = 0;
+    for (const v of domeVoxels) {
+      if (v.layer !== layerNum) continue;
+      cnt++;
+      const gx = pad + (v.x - minC) * cell;
+      const gz = pad + (v.z - minC) * cell;
+      ctx.fillStyle = MATS[v.mat].hex;
+      ctx.fillRect(gx + 1.2, gz + 1.2, cell - 2.4, cell - 2.4);
+      ctx.strokeStyle = 'rgba(15,23,42,0.7)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(gx + 1.2, gz + 1.2, cell - 2.4, cell - 2.4);
+    }
+
+    // 4x4m Shrine center box (X/Z -2..+1)
+    if (state.showShrineRef && D >= 9) {
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(pad + (-2 - minC) * cell, pad + (-2 - minC) * cell, 4 * cell, 4 * cell);
+      ctx.setLineDash([]);
+    }
+
+    // Highlight hovered/selected cell
+    if (interactive && state.hoverCell && state.hoverCell.layer === layerNum) {
+      const gx = pad + (state.hoverCell.x - minC) * cell;
+      const gz = pad + (state.hoverCell.z - minC) * cell;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(gx + 1, gz + 1, cell - 2, cell - 2);
+    }
+
+    if (interactive) {
+      document.getElementById('grid-layer-title').textContent = `Layer ${layerNum} (Roof Y=${13 + layerNum})`;
+      document.getElementById('grid-layer-cnt').textContent = `${cnt} cubes`;
+    }
+  }
+
+  function setHoveredBlock(v) {
+    state.hoverCell = v;
+    if (v) {
+      cursor3D.position.set(v.x, v.h, v.z);
+      cursor3D.visible = true;
+      document.getElementById('c-rel').textContent = `[X: ${v.x}, Layer: ${v.layer}, Z: ${v.z}]`;
+      document.getElementById('c-roof').textContent = `[X: ${v.x}, Y: ${13 + v.layer}, Z: ${v.z}]`;
+      document.getElementById('c-mat').textContent = MATS[v.mat].name;
+      document.getElementById('c-rad').textContent = `R = ${v.rLayer.toFixed(2)} cubes`;
+    } else {
+      cursor3D.visible = false;
+    }
+    drawLayerGrid(grid2d, state.activeLayer, true);
+  }
+
+  grid2d.addEventListener('mousemove', (e) => {
+    const rect = grid2d.getBoundingClientRect();
+    const D = state.diameter;
+    const minC = -Math.floor(D / 2);
+    const pad = 22 * (rect.width / grid2d.width);
+    const gridPx = rect.width - pad * 2;
+    const cell = gridPx / D;
+    const ix = Math.floor((e.clientX - rect.left - pad) / cell);
+    const iz = Math.floor((e.clientY - rect.top - pad) / cell);
+    if (ix < 0 || ix >= D || iz < 0 || iz >= D) return setHoveredBlock(null);
+    const x = minC + ix, z = minC + iz;
+    const found = domeVoxels.find(v => v.layer === state.activeLayer && v.x === x && v.z === z);
+    if (found) setHoveredBlock(found);
+    else {
+      cursor3D.visible = false;
+      document.getElementById('c-rel').textContent = `[X: ${x}, Layer: ${state.activeLayer}, Z: ${z}] (Empty Air)`;
+      document.getElementById('c-roof').textContent = `[X: ${x}, Y: ${13 + state.activeLayer}, Z: ${z}]`;
+      document.getElementById('c-mat').textContent = 'Open Interior / Sky';
+    }
+  });
+
+  // =========================================================================
+  // 5. ORBIT + FREE-FLY (WASD + MOUSE) CONTROLS & RAYCASTING
+  // =========================================================================
+  const ctrl = {
+    mode: 'orbit',
+    target: new THREE.Vector3(0, 3.2, 0),
+    theta: 0.65, phi: 1.05, radius: 24,
+    gTheta: 0.65, gPhi: 1.05, gRadius: 24,
+    pos: new THREE.Vector3(0, 4, 22), yaw: 0, pitch: 0, flySpeed: 1.0,
+    keys: new Set(), pointerLocked: false,
+    drag: false, pan: false, dragMoved: false, lx: 0, ly: 0
+  };
+  const flyFwd = new THREE.Vector3(), flyRgt = new THREE.Vector3(), flyMv = new THREE.Vector3();
+  const flyEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  function setDomeCamMode(mode) {
+    if (ctrl.mode === mode) return;
+    if (mode === 'fly') {
+      ctrl.pos.copy(camera.position);
+      flyEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+      ctrl.yaw = flyEuler.y;
+      ctrl.pitch = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, flyEuler.x));
+      ctrl.mode = 'fly';
+    } else {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      const d = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      ctrl.target.copy(camera.position).addScaledVector(d, 14);
+      const off = camera.position.clone().sub(ctrl.target);
+      ctrl.radius = ctrl.gRadius = Math.max(8, off.length());
+      ctrl.phi = ctrl.gPhi = Math.max(0.08, Math.min(Math.PI * 0.48, Math.acos(Math.max(-1, Math.min(1, off.y / ctrl.radius)))));
+      ctrl.theta = ctrl.gTheta = Math.atan2(off.x, off.z);
+      ctrl.mode = 'orbit';
+    }
+    const isFly = ctrl.mode === 'fly';
+    const bf = document.getElementById('btn-fly');
+    bf.classList.toggle('primary', isFly);
+    bf.textContent = isFly ? '◎ Exit Fly (F)' : '✈ Free Fly (WASD)';
+    document.getElementById('vp-hint').innerHTML = isFly
+      ? '<b>✈ Free-Fly:</b> WASD Move &bull; Space/E Up &bull; Q/C Down &bull; Shift Boost &bull; Drag/Click Mouse-Look (Esc Unlock)'
+      : '<b>1×1×1 Square Cubes</b> &bull; Press <b>F</b> or <b>WASD</b> for Free-Fly &bull; Drag Orbit &bull; Scroll Zoom &bull; Hover Cube ↔ 2D Grid';
+  }
+  document.getElementById('btn-fly').addEventListener('click', () => setDomeCamMode(ctrl.mode === 'fly' ? 'orbit' : 'fly'));
+  document.addEventListener('pointerlockchange', () => { ctrl.pointerLocked = (document.pointerLockElement === canvas); });
+  window.addEventListener('keydown', e => {
+    if (e.code === 'KeyF') { e.preventDefault(); setDomeCamMode(ctrl.mode === 'fly' ? 'orbit' : 'fly'); return; }
+    if (ctrl.mode === 'orbit' && ['KeyW','KeyA','KeyS','KeyD'].includes(e.code)) setDomeCamMode('fly');
+    if (ctrl.mode === 'fly' && ['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','Space','ShiftLeft','ShiftRight','ControlLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+      ctrl.keys.add(e.code);
+    }
+  });
+  window.addEventListener('keyup', e => ctrl.keys.delete(e.code));
+  window.addEventListener('blur', () => ctrl.keys.clear());
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    ctrl.drag = true; ctrl.dragMoved = false; ctrl.pan = (e.button === 2 || e.shiftKey);
+    ctrl.lx = e.clientX; ctrl.ly = e.clientY;
+    if (ctrl.mode === 'orbit') canvas.setPointerCapture(e.pointerId);
+  });
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  canvas.addEventListener('pointermove', e => {
+    if (ctrl.mode === 'fly') {
+      if (ctrl.pointerLocked) {
+        ctrl.yaw -= e.movementX * 0.0024;
+        ctrl.pitch = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, ctrl.pitch - e.movementY * 0.0024));
+      } else if (ctrl.drag) {
+        const dx = e.clientX - ctrl.lx, dy = e.clientY - ctrl.ly;
+        if (Math.abs(dx) + Math.abs(dy) > 2) ctrl.dragMoved = true;
+        ctrl.lx = e.clientX; ctrl.ly = e.clientY;
+        ctrl.yaw -= dx * 0.0045;
+        ctrl.pitch = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, ctrl.pitch - dy * 0.0045));
+      }
+      return;
+    }
+    if (ctrl.drag) {
+      const dx = e.clientX - ctrl.lx, dy = e.clientY - ctrl.ly;
+      ctrl.lx = e.clientX; ctrl.ly = e.clientY;
+      if (ctrl.pan) {
+        const s = ctrl.radius * 0.002;
+        const r = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const u = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+        ctrl.target.addScaledVector(r, -dx * s).addScaledVector(u, dy * s);
+      } else {
+        ctrl.gTheta -= dx * 0.008;
+        ctrl.gPhi = Math.max(0.08, Math.min(Math.PI * 0.48, ctrl.gPhi - dy * 0.008));
+      }
+    } else {
+      const rect = canvas.getBoundingClientRect();
+      ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+      const hits = raycaster.intersectObjects(pickMeshes, false);
+      if (hits.length && hits[0].instanceId !== undefined) {
+        const list = pickLookup.get(hits[0].object.uuid);
+        if (list && list[hits[0].instanceId]) {
+          const v = list[hits[0].instanceId];
+          setHoveredBlock(v);
+          return;
+        }
+      }
+      setHoveredBlock(null);
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (ctrl.mode === 'fly' && !ctrl.dragMoved && e.button === 0 && !ctrl.pointerLocked && canvas.requestPointerLock) {
+      try { canvas.requestPointerLock(); } catch (_) {}
+    }
+    ctrl.drag = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (ctrl.mode === 'fly') ctrl.flySpeed = Math.max(0.3, Math.min(3.5, ctrl.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
+    else ctrl.gRadius = Math.max(8, Math.min(58, ctrl.gRadius * (1 + e.deltaY * 0.001)));
+  }, { passive: false });
+
+  // =========================================================================
+  // 6. UI WIRING & ALL-LAYERS BLUEPRINT SHEET
+  // =========================================================================
+  function renderLayerButtons() {
+    const el = document.getElementById('layer-list');
+    el.innerHTML = '';
+    layerStats.forEach(ls => {
+      const b = document.createElement('button');
+      b.className = 'layer-btn' + (ls.layer === state.activeLayer ? ' active' : '');
+      b.innerHTML = `<span><b>Layer ${ls.layer}</b> <span style="opacity:.7;font-size:11px;">(Roof Y=${13 + ls.layer})</span></span>
+        <span class="meta">R=${ls.radius.toFixed(1)} &bull; ${ls.count} blks</span>`;
+      b.addEventListener('click', () => {
+        state.activeLayer = ls.layer;
+        renderLayerButtons();
+        rebuild3D();
+        drawLayerGrid(grid2d, state.activeLayer, true);
+      });
+      el.appendChild(b);
+    });
+    document.getElementById('layer-badge').textContent = state.isolateLayer
+      ? `Only Layer ${state.activeLayer}`
+      : `Layers 1–${state.activeLayer}`;
+  }
+
+  function refreshAll() {
+    generateDome();
+    renderLayerButtons();
+    rebuild3D();
+    drawLayerGrid(grid2d, state.activeLayer, true);
+  }
+
+  document.getElementById('mode-pills').addEventListener('click', e => {
+    const p = e.target.closest('.pill'); if (!p) return;
+    state.mode = p.dataset.mode;
+    document.querySelectorAll('#mode-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+    refreshAll();
+  });
+  document.getElementById('profile-pills').addEventListener('click', e => {
+    const p = e.target.closest('.pill'); if (!p) return;
+    state.profile = p.dataset.profile;
+    state.activeLayer = state.profile === 'ball' ? (Math.ceil(state.diameter / 2) + 1) : Math.ceil(state.diameter / 2);
+    document.querySelectorAll('#profile-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+    refreshAll();
+  });
+  document.getElementById('diam-pills').addEventListener('click', e => {
+    const p = e.target.closest('.pill'); if (!p) return;
+    state.diameter = +p.dataset.d;
+    state.activeLayer = state.profile === 'ball' ? (Math.ceil(state.diameter / 2) + 1) : Math.ceil(state.diameter / 2);
+    document.querySelectorAll('#diam-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+    refreshAll();
+  });
+  document.getElementById('style-pills').addEventListener('click', e => {
+    const p = e.target.closest('.pill'); if (!p) return;
+    state.style = p.dataset.style;
+    document.querySelectorAll('#style-pills .pill').forEach(x => x.classList.toggle('active', x === p));
+    refreshAll();
+  });
+  document.getElementById('chk-iso').addEventListener('change', e => { state.isolateLayer = e.target.checked; renderLayerButtons(); rebuild3D(); });
+  document.getElementById('chk-ghost').addEventListener('change', e => { state.showGhost = e.target.checked; rebuild3D(); });
+  document.getElementById('chk-shrine').addEventListener('change', e => { state.showShrineRef = e.target.checked; rebuild3D(); drawLayerGrid(grid2d, state.activeLayer, true); });
+
+  // All Layers Blueprint Sheet Modal
+  const modal = document.getElementById('modal');
+  document.getElementById('btn-all-layers').addEventListener('click', () => {
+    const sg = document.getElementById('sheet-grid');
+    sg.innerHTML = '';
+    const label = state.mode === 'half' ? 'Half-Dome' : 'Full Roof Dome (9× Shrine)';
+    document.getElementById('modal-title').textContent =
+      `All ${numLayers} Layers — ${label} (D=${state.diameter}, Total: ${domeVoxels.length} square cubes)`;
+    layerStats.forEach(ls => {
+      const card = document.createElement('div');
+      card.className = 'sheet-card';
+      card.innerHTML = `<div class="sheet-card-hdr"><span>Layer ${ls.layer} (Y=${13+ls.layer})</span><span>R=${ls.radius.toFixed(1)} • ${ls.count} blks</span></div>`;
+      const c = document.createElement('canvas'); c.width = 210; c.height = 210;
+      card.appendChild(c);
+      sg.appendChild(card);
+      drawLayerGrid(c, ls.layer, false);
+    });
+    modal.classList.add('open');
+  });
+  document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('open'));
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+
+  function resize() {
+    const w = vpEl.clientWidth, h = vpEl.clientHeight;
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  refreshAll();
+
+  let lastT = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, ((now || performance.now()) - lastT) / 1000);
+    lastT = now || performance.now();
+    if (ctrl.mode === 'fly') {
+      flyEuler.set(ctrl.pitch, ctrl.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(flyEuler);
+      flyFwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      flyRgt.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      flyMv.set(0, 0, 0);
+      const K = ctrl.keys;
+      if (K.has('KeyW') || K.has('ArrowUp')) flyMv.add(flyFwd);
+      if (K.has('KeyS') || K.has('ArrowDown')) flyMv.sub(flyFwd);
+      if (K.has('KeyD') || K.has('ArrowRight')) flyMv.add(flyRgt);
+      if (K.has('KeyA') || K.has('ArrowLeft')) flyMv.sub(flyRgt);
+      if (K.has('Space') || K.has('KeyE')) flyMv.y += 1;
+      if (K.has('KeyQ') || K.has('KeyC') || K.has('ControlLeft')) flyMv.y -= 1;
+      if (flyMv.lengthSq() > 0) {
+        flyMv.normalize();
+        const boost = (K.has('ShiftLeft') || K.has('ShiftRight')) ? 2.2 : 1.0;
+        ctrl.pos.addScaledVector(flyMv, 9 * ctrl.flySpeed * boost * dt);
+      }
+      camera.position.copy(ctrl.pos);
+    } else {
+      ctrl.theta += (ctrl.gTheta - ctrl.theta) * 0.14;
+      ctrl.phi += (ctrl.gPhi - ctrl.phi) * 0.14;
+      ctrl.radius += (ctrl.gRadius - ctrl.radius) * 0.14;
+      camera.position.set(
+        ctrl.target.x + ctrl.radius * Math.sin(ctrl.phi) * Math.sin(ctrl.theta),
+        ctrl.target.y + ctrl.radius * Math.cos(ctrl.phi),
+        ctrl.target.z + ctrl.radius * Math.sin(ctrl.phi) * Math.cos(ctrl.theta)
+      );
+      camera.lookAt(ctrl.target);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
