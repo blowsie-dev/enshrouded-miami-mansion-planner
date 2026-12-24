@@ -1,0 +1,1980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enshrouded 3D Miami Modern Mansion — Locked Master Blueprint</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: rgba(13, 21, 36, 0.93);
+    --panel-border: rgba(148, 180, 226, 0.2);
+    --card: rgba(22, 34, 56, 0.78);
+    --text: #e6eefb;
+    --muted: #8ea4c8;
+    --accent: #38bdf8;
+    --accent-2: #f59e0b;
+    --teal: #2dd4bf;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  #canvas-wrap { position: fixed; inset: 0; }
+  canvas#gl { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas#gl:active { cursor: grabbing; }
+
+  /* Top Header Bar */
+  .topbar {
+    position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 8px 14px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    min-width: 0;
+  }
+  .brand-dot {
+    width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle at 30% 30%, #fde68a, #f97316);
+    box-shadow: 0 0 12px #f97316;
+  }
+  .brand h1 { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+  .brand p { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 500px; }
+
+  .top-actions {
+    display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 6px 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+  }
+  .btn {
+    border: 1px solid rgba(148,180,226,0.22); background: rgba(30,45,74,0.68);
+    color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap;
+    padding: 5px 9px; border-radius: 8px; cursor: pointer;
+    transition: all 0.14s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn:hover { background: rgba(56,189,248,0.2); border-color: var(--accent); }
+  .btn.active { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #7dd3fc; color: #fff; }
+  .btn.warm.active { background: linear-gradient(135deg, #d97706, #f59e0b); border-color: #fde68a; color: #111; }
+  .btn.teal { border-color: rgba(45,212,191,0.45); color: #99f6e4; }
+  .btn.teal:hover { background: rgba(45,212,191,0.2); }
+
+  /* Left Control Sidebar */
+  .sidebar {
+    position: fixed; top: 76px; left: 12px; bottom: 12px; width: 320px; z-index: 15;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px); border-radius: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.42);
+    transition: transform 0.2s ease;
+  }
+  .sidebar.collapsed { transform: translateX(-340px); }
+  .sidebar-scroll {
+    overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 11px;
+    scrollbar-width: thin; scrollbar-color: #334155 transparent;
+  }
+  .section {
+    background: var(--card); border: 1px solid rgba(148,180,226,0.13);
+    border-radius: 10px; padding: 10px;
+  }
+  .sec-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.75px;
+    color: var(--accent); font-weight: 700; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .badge {
+    background: rgba(56,189,248,0.16); color: #bae6fd; padding: 2px 6px;
+    border-radius: 99px; font-size: 10px; text-transform: none; letter-spacing: 0;
+  }
+
+  /* Stage List */
+  .stage-list { display: flex; flex-direction: column; gap: 4px; }
+  .stage-btn {
+    width: 100%; text-align: left; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid rgba(148,180,226,0.14); background: rgba(15,23,42,0.55);
+    color: var(--text); cursor: pointer; display: flex; align-items: center; gap: 8px;
+    transition: all 0.13s ease;
+  }
+  .stage-btn:hover { border-color: rgba(56,189,248,0.5); background: rgba(30,58,95,0.55); }
+  .stage-btn.active {
+    background: linear-gradient(90deg, rgba(14,165,233,0.32), rgba(14,165,233,0.12));
+    border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .stage-num {
+    width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
+    background: rgba(148,180,226,0.14); display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; color: var(--accent);
+  }
+  .stage-btn.active .stage-num { background: var(--accent); color: #082f49; }
+  .stage-meta { flex: 1; min-width: 0; }
+  .stage-name { font-weight: 600; font-size: 11.5px; line-height: 1.25; }
+  .stage-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Pill Grids */
+  .pill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .pill-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .pill-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .pill {
+    padding: 5px 7px; border-radius: 7px; font-size: 11px; font-weight: 600;
+    border: 1px solid rgba(148,180,226,0.16); background: rgba(15,23,42,0.6);
+    color: var(--muted); cursor: pointer; text-align: center; transition: all 0.13s;
+  }
+  .pill:hover { color: var(--text); border-color: rgba(56,189,248,0.45); }
+  .pill.active { background: rgba(14,165,233,0.28); color: #fff; border-color: var(--accent); }
+
+  /* Sliders & Toggles */
+  .slider-row { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 11.5px; }
+  .slider-head b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 5px; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11.5px; margin-top: 6px; color: #cbd5e1;
+  }
+  .toggle-row input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+  /* Right Info Panel */
+  .right-panel {
+    position: fixed; top: 76px; right: 12px; bottom: 12px; width: 296px; z-index: 15;
+    display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+  }
+  .right-panel > * { pointer-events: auto; }
+  .info-card {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px); border-radius: 14px; padding: 11px 12px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+  .inspector-grid {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 10px;
+    font-size: 11.5px; margin-top: 4px;
+  }
+  .inspector-grid .k { color: var(--muted); }
+  .inspector-grid .v { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  .mat-list {
+    display: flex; flex-direction: column; gap: 4px; max-height: 195px; overflow-y: auto;
+    padding-right: 2px; scrollbar-width: thin; scrollbar-color: #334155 transparent;
+  }
+  .mat-row {
+    display: flex; align-items: center; gap: 8px; font-size: 11.5px;
+    background: rgba(15,23,42,0.55); padding: 4px 7px; border-radius: 7px;
+  }
+  .swatch { width: 13px; height: 13px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.28); }
+  .mat-name { flex: 1; color: #dbeafe; font-size: 11px; }
+  .mat-cnt { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+
+  .blueprint-card { flex: 1; min-height: 220px; display: flex; flex-direction: column; overflow: hidden; }
+  .bp-canvas-wrap {
+    flex: 1; display: grid; place-items: center; background: #070d18;
+    border-radius: 9px; border: 1px solid rgba(56,189,248,0.22); overflow: hidden;
+    position: relative; margin-top: 6px;
+  }
+  #bp2d { width: 100%; height: 100%; max-width: 266px; max-height: 266px; image-rendering: pixelated; cursor: crosshair; }
+
+  /* Stage Instruction Banner */
+  .stage-banner {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 14;
+    background: var(--panel); border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px); border-radius: 12px; padding: 9px 16px;
+    max-width: 560px; width: calc(100% - 660px); min-width: 280px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.42); pointer-events: auto;
+  }
+  .stage-banner h3 { font-size: 12.5px; color: #7dd3fc; margin-bottom: 3px; display: flex; justify-content: space-between; }
+  .stage-banner p { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+  .controls-hint {
+    font-size: 10px; color: var(--muted); margin-top: 5px;
+    border-top: 1px solid rgba(148,180,226,0.12); padding-top: 4px;
+  }
+
+  /* Fly Mode Crosshair & HUD */
+  .crosshair {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 14px; height: 14px; pointer-events: none; z-index: 18; display: none;
+  }
+  .crosshair::before, .crosshair::after {
+    content: ''; position: absolute; background: rgba(255,255,255,0.85);
+    box-shadow: 0 0 4px rgba(0,0,0,0.8);
+  }
+  .crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+  .crosshair::after  { top: 6px; left: 0; height: 2px; width: 14px; }
+  .crosshair.visible { display: block; }
+
+  .fly-hud {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 19;
+    background: rgba(8, 25, 44, 0.92); border: 1px solid rgba(56,189,248,0.55);
+    backdrop-filter: blur(10px); border-radius: 10px; padding: 6px 13px;
+    font-size: 11.5px; color: #e0f2fe; display: none; align-items: center; gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); pointer-events: auto;
+  }
+  .fly-hud.visible { display: flex; }
+  .fly-hud kbd {
+    background: rgba(56,189,248,0.2); border: 1px solid rgba(56,189,248,0.4);
+    border-radius: 4px; padding: 1px 5px; font-size: 10.5px; font-family: inherit; color: #7dd3fc;
+  }
+
+  @media (max-width: 1180px) {
+    .right-panel { width: 250px; }
+    .sidebar { width: 280px; }
+    .stage-banner { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas-wrap"><canvas id="gl"></canvas></div>
+<div class="crosshair" id="crosshair"></div>
+<div class="fly-hud" id="fly-hud">
+  <span><b>✈ Free-Fly Active:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move &bull; <kbd>Space</kbd>/<kbd>E</kbd> Up &bull; <kbd>Q</kbd>/<kbd>C</kbd> Down &bull; <kbd>Shift</kbd> Boost &bull; Drag or <kbd>Click</kbd> Look (<kbd>Esc</kbd> Unlock) &bull; Scroll Speed (<b id="fly-spd">1.0×</b>)</span>
+</div>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-dot"></div>
+    <div>
+      <h1>Enshrouded Miami Modern Mansion — Master 3D Blueprint</h1>
+      <p>80×80m Flame Altar Estate &bull; 40×40m Mansion + Stained Glass Dome &bull; Twin Waterfalls → Grand Reflecting Pond, Center Path &amp; Flanking Farms</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="btn-toggle-sidebar">☰ Controls</button>
+    <button class="btn" id="btn-fly" title="Toggle Free-Fly Camera (Hotkey: F)">✈ Free Fly (WASD)</button>
+    <button class="btn warm active" id="btn-day">☀ Miami Day</button>
+    <button class="btn" id="btn-night">🌙 Resort Night</button>
+    <button class="btn active" id="btn-compound">80m Altar Grid</button>
+    <a class="btn teal" href="./enshrouded_dome_planner.html" target="_blank">⬡ Dome Builder ↗</a>
+  </div>
+</div>
+
+<!-- Left Controls Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-scroll">
+
+    <!-- Floor Focus (G / 1 / 2) -->
+    <div class="section">
+      <div class="sec-title">Vertical Level (G / 1 / 2) <span class="badge">6m + 4m + Dome</span></div>
+      <div class="pill-grid" id="floor-pills">
+        <button class="pill active" data-floor="all">All Levels</button>
+        <button class="pill" data-floor="G">G: Shrine + 4 Rooms</button>
+        <button class="pill" data-floor="1">1: Trophy Gallery</button>
+        <button class="pill" data-floor="2">2: Roof + Dome + Water</button>
+      </div>
+    </div>
+
+    <!-- 8-Stage LEGO-Style Selector -->
+    <div class="section">
+      <div class="sec-title">8-Stage Build Guide <span class="badge" id="stage-mode-badge">Cumulative</span></div>
+      <div class="pill-grid" style="margin-bottom:7px;">
+        <button class="pill active" id="mode-cum">Build Up To Stage</button>
+        <button class="pill" id="mode-iso">Isolate Stage Only</button>
+      </div>
+      <div class="stage-list" id="stage-list"></div>
+      <div class="slider-row">
+        <div class="slider-head"><span>Ghosted Context Opacity</span><b id="ghost-val">18%</b></div>
+        <input type="range" id="ghost-slider" min="0" max="45" value="18" />
+      </div>
+    </div>
+
+    <!-- Y-Layer Slice -->
+    <div class="section">
+      <div class="sec-title">Y-Layer Blueprint Slicer <span class="badge" id="y-badge">Y = 0..20</span></div>
+      <div class="slider-row" style="margin-top:0;">
+        <div class="slider-head"><span>Max Visible Height (Y)</span><b id="y-val">Y = 20 (Full)</b></div>
+        <input type="range" id="y-slider" min="0" max="20" value="20" />
+      </div>
+      <div class="pill-grid cols-4" style="margin-top:6px;">
+        <button class="pill" id="y-down">−1 Y</button>
+        <button class="pill" id="y-up">+1 Y</button>
+        <button class="pill" id="y-mezz">Mezz (Y=11)</button>
+        <button class="pill" id="y-full">Full (20)</button>
+      </div>
+      <label class="toggle-row">
+        <span>Highlight Active Top Y-Layer</span>
+        <input type="checkbox" id="chk-highlight-top" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Slice Single Y-Layer Only</span>
+        <input type="checkbox" id="chk-single-y" />
+      </label>
+    </div>
+
+    <!-- Wing / Zone Filters -->
+    <div class="section">
+      <div class="sec-title">Room / Zone Filter</div>
+      <div class="pill-grid" id="wing-pills">
+        <button class="pill active" data-wing="all">All Rooms</button>
+        <button class="pill" data-wing="shrine">Shrine &amp; Dome</button>
+        <button class="pill" data-wing="artisans">Artisan Tools (G)</button>
+        <button class="pill" data-wing="storage">NW: Storage Room</button>
+        <button class="pill" data-wing="quarters">NE: 12-Bed Quarters</button>
+        <button class="pill" data-wing="master">SW: Master + Spiral</button>
+        <button class="pill" data-wing="pets">SE: Pets' Quarters</button>
+        <button class="pill" data-wing="gallery">1: Trophy Gallery</button>
+        <button class="pill" data-wing="stairs">N: Split T-Stair</button>
+        <button class="pill" data-wing="water">Waterfalls &amp; Pond</button>
+        <button class="pill" data-wing="farms">Estate Farms (W/E)</button>
+        <button class="pill" data-wing="terraces">4 Corner Terraces</button>
+        <button class="pill" data-wing="glider">SE Glider Launch</button>
+      </div>
+    </div>
+
+    <!-- Camera Presets -->
+    <div class="section">
+      <div class="sec-title">Camera Presets</div>
+      <div class="pill-grid cols-3" id="cam-pills">
+        <button class="pill active" data-cam="iso">Isometric</button>
+        <button class="pill" data-cam="pond">Estate Pond</button>
+        <button class="pill" data-cam="front">Waterfalls</button>
+        <button class="pill" data-cam="shrine">Shrine</button>
+        <button class="pill" data-cam="mezz">Gallery</button>
+        <button class="pill" data-cam="dome">Roof &amp; Dome</button>
+      </div>
+    </div>
+
+  </div>
+</aside>
+
+<!-- Right Info Panel -->
+<aside class="right-panel">
+  <!-- Voxel Inspector -->
+  <div class="info-card">
+    <div class="sec-title" style="margin-bottom:4px;">Live [X, Y, Z] Voxel Inspector <span class="badge">1m = 1 Cube</span></div>
+    <div class="inspector-grid">
+      <span class="k">Coords</span><span class="v" id="ins-xyz">Hover or click any block</span>
+      <span class="k">Material</span><span class="v" id="ins-mat">—</span>
+      <span class="k">Level / Room</span><span class="v" id="ins-zone">—</span>
+      <span class="k">Build Stage</span><span class="v" id="ins-stage">—</span>
+      <span class="k">Detail</span><span class="v" id="ins-note">Shrine 4×4m at X/Z −2..+1</span>
+    </div>
+  </div>
+
+  <!-- Authentic Enshrouded Shopping List -->
+  <div class="info-card">
+    <div class="sec-title" style="margin-bottom:6px;">
+      Building Materials (Stained Glass Dome)
+      <span class="badge" id="total-blocks">0 cubes</span>
+    </div>
+    <div class="mat-list" id="mat-list"></div>
+  </div>
+
+  <!-- Synced 2D Blueprint Mini-Map -->
+  <div class="info-card blueprint-card">
+    <div class="sec-title" style="margin-bottom:2px;">
+      2D Plan (<span id="bp-y-label">Y = 8</span>)
+      <button class="pill" id="btn-bp-zoom" style="padding:2px 6px;font-size:10px;">80m Estate</button>
+      <span class="badge" id="bp-cnt">0 cubes</span>
+    </div>
+    <div style="font-size:10px;color:var(--muted);">
+      Gold dashed = 12×12m Void/Dome &bull; Orange = 4×4m Shrine &bull; All inside 80×80m Altar.
+    </div>
+    <div class="bp-canvas-wrap">
+      <canvas id="bp2d" width="256" height="256"></canvas>
+    </div>
+  </div>
+</aside>
+
+<!-- Bottom Stage Guide Banner -->
+<div class="stage-banner">
+  <h3><span id="sb-title">Stage 8: Solid 12×12m Roof Dome, Roof Waterfalls &amp; SE Glider Launch</span><span id="sb-floor">Level 2</span></h3>
+  <p id="sb-desc">Complete Miami Modern Mansion with solid 360° 12×12m dome directly above the shrine, roof water channel wrapping the dome into twin front waterfalls over the South Infinity Pool, and private SW Master spiral stair leading straight to the SE Glider Launch.</p>
+  <div class="controls-hint">
+    <b>Controls:</b> Click <b>✈ Free Fly (WASD)</b> (or press <b>F</b>) to fly inside rooms with WASD + Mouse &bull; Orbit: Left-Drag Orbit, Right-Drag Pan, Scroll Zoom.
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // 1. AUTHENTIC ENSHROUDED MATERIALS (STRICTLY ZERO GLASS BLOCKS)
+  // =========================================================================
+  const MATERIALS = {
+    white_limestone: { name: 'White Limestone Block',       hex: '#ede8df', rough: 0.72, metal: 0.02, emissive: 0x000000 },
+    ancient_stone:   { name: 'Ancient Stone Block',         hex: '#505968', rough: 0.88, metal: 0.08, emissive: 0x000000 },
+    stained_glass:   { name: 'Stained Glass Block (Dome)',  hex: '#38bdf8', rough: 0.18, metal: 0.15, emissive: 0x0e7490, trans: 0.78 },
+    palmwood:        { name: 'Palmwood Block',              hex: '#b87d48', rough: 0.78, metal: 0.04, emissive: 0x000000 },
+    iron_frame:      { name: 'Iron Window Frames / Bars',   hex: '#2e3744', rough: 0.45, metal: 0.76, emissive: 0x000000, alpha: true },
+    luminescent:     { name: 'Luminescent Block',           hex: '#38e8d8', rough: 0.25, metal: 0.10, emissive: 0x16b8a8 },
+    farm_soil:       { name: 'Fertilized Farm Soil',        hex: '#573c28', rough: 0.95, metal: 0.00, emissive: 0x000000 },
+    water:           { name: 'Water (Channel / Falls / Pond)', hex: '#14b8d4', rough: 0.10, metal: 0.12, emissive: 0x0e7490, trans: 0.68 },
+    lily_pad:        { name: 'Pond Lily Pads & Lotus',      hex: '#2f8548', rough: 0.80, metal: 0.00, emissive: 0x000000 },
+    crop_foliage:    { name: 'Crops & Estate Trees',        hex: '#3c9d53', rough: 0.85, metal: 0.00, emissive: 0x000000 },
+    magic_chest:     { name: 'Magic Chest (NW Storage)',    hex: '#3b4e94', rough: 0.40, metal: 0.45, emissive: 0x1d4ed8 },
+    artisan_station: { name: 'Artisan Bench / Trophy',      hex: '#c48f48', rough: 0.68, metal: 0.25, emissive: 0x000000 },
+    bed_furniture:   { name: 'Bed / Lounge / Pet Cushion',  hex: '#9d4353', rough: 0.85, metal: 0.00, emissive: 0x000000 },
+    flame_shrine:    { name: 'Flame Altar / Hearth Fire',   hex: '#f97316', rough: 0.20, metal: 0.10, emissive: 0xf97316 }
+  };
+
+  const STAGES = [
+    { id: 1, name: 'Plinth, Grand Pond, Path & Farms',   floor: 'G',   desc: 'Lay the 40×40m mansion plinth, dry stepped Shrine dais, Grand Reflecting Pond extending to Z=+38 (all within 80×80m Flame Altar bounds), dry central causeway path down the middle, and flanked West & East estate farms.' },
+    { id: 2, name: 'Carved Pillars & Corbel Structure',  floor: 'G',   desc: 'Raise 6m tall Ancient Stone columns with carved corbel brackets framing the 12×12m (9× shrine) central atrium and supporting the cantilevered corner slabs.' },
+    { id: 3, name: 'G: Artisan Tools & 4 Corner Rooms',  floor: 'G',   desc: 'Outfit Ground Floor (6m tall): Artisan stations around the central hall walls near the shrine; NW Magic Chest Storage (48 chests); NE Artisans\' Quarters (12 beds); SW Max-Comfort Master Bedroom + concealed spiral stair; SE Pets\' Quarters.' },
+    { id: 4, name: 'G: Exterior Walls & N Split T-Stair',floor: 'G',   desc: 'Enclose the 6m Ground Floor with White Limestone walls & open Iron Window Frames (no glass). Build the protruding North back-center Grand Staircase splitting Left & Right onto Floor 1.' },
+    { id: 5, name: 'Mezzanine Slab, 9× Void & Railings', floor: '1',   desc: 'Pour the cantilevered Level 1 slab (Y=7) leaving an exact 12×12m (9× shrine) central void above the shrine, ringed on all 4 sides with dark Iron Bar railings (Y=8), plus open-air roofs on all 4 corner rooms.' },
+    { id: 6, name: '1: Fossil & Trophy Gallery (Step 3.3)', floor: '1', desc: 'Build the 4m tall 24×24m Mezzanine Exhibition Hall: Ancient Stone display pedestals, Armor Mannequins, Weapon/Shield Racks, wall pilasters, Boss Trophy mounts, Luminescent spotlights, and continue the North stair bay up to Roof.' },
+    { id: 7, name: '4 Corner Terraces (Crops & Pergolas)',floor: '1',  desc: 'Finish all 4 open-air Mezzanine corner terraces (Y=7): raised Fertilized Farm Soil crop terraces on BOTH NW & NE back roofs, and Miami Palmwood Pergola lounges on BOTH SW & SE front roofs.' },
+    { id: 8, name: 'Double-Thick Roof, Dome & Waterfalls', floor: '2', desc: 'Pour the watertight double-thickness Trophy Room ceiling & Roof Deck (Y=12 solid basin + Y=13 deck & recessed water channel), crown with the 7-layer 12×12×7 Stained Glass Dome (Y=14..20), twin front waterfalls into the Grand Pond, and mirrored Glider Launch.' }
+  ];
+
+  // =========================================================================
+  // 2. PROCEDURAL ENSHROUDED VOXEL TEXTURES
+  // =========================================================================
+  function createVoxelTexture(matKey) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const ctx = c.getContext('2d');
+    const info = MATERIALS[matKey];
+
+    if (matKey === 'iron_frame') {
+      ctx.clearRect(0, 0, 64, 64);
+      ctx.fillStyle = '#252e3a';
+      ctx.fillRect(0, 0, 64, 6); ctx.fillRect(0, 58, 64, 6);
+      ctx.fillRect(0, 0, 6, 64); ctx.fillRect(58, 0, 6, 64);
+      ctx.fillStyle = '#3c495c';
+      ctx.fillRect(19, 6, 5, 52); ctx.fillRect(40, 6, 5, 52);
+      ctx.fillRect(6, 29, 52, 5);
+      ctx.fillStyle = 'rgba(200,220,245,0.22)';
+      ctx.fillRect(2, 2, 60, 2);
+      const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; return tex;
+    }
+
+    ctx.fillStyle = info.hex;
+    ctx.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 140; i++) {
+      const x = (i * 37) % 64, y = (i * 53 + Math.floor(i / 8) * 7) % 64;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
+      ctx.fillRect(x, y, 4, 4);
+    }
+
+    if (matKey === 'ancient_stone') {
+      ctx.strokeStyle = 'rgba(18,22,28,0.52)'; ctx.lineWidth = 2;
+      ctx.strokeRect(2, 2, 60, 60);
+      ctx.beginPath(); ctx.moveTo(0,32); ctx.lineTo(64,32); ctx.moveTo(32,0); ctx.lineTo(32,32); ctx.moveTo(16,32); ctx.lineTo(16,64); ctx.moveTo(48,32); ctx.lineTo(48,64); ctx.stroke();
+    } else if (matKey === 'white_limestone') {
+      ctx.strokeStyle = 'rgba(155,145,130,0.32)'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(1, 1, 62, 62);
+      ctx.beginPath(); ctx.moveTo(0,22); ctx.lineTo(64,22); ctx.moveTo(0,44); ctx.lineTo(64,44); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(2,2,60,3);
+    } else if (matKey === 'palmwood') {
+      for (let y = 0; y < 64; y += 16) {
+        ctx.fillStyle = y % 32 === 0 ? 'rgba(0,0,0,0.08)' : 'rgba(255,220,170,0.06)';
+        ctx.fillRect(0, y, 64, 15);
+        ctx.fillStyle = 'rgba(65,35,12,0.45)'; ctx.fillRect(0, y + 15, 64, 1.5);
+      }
+    } else if (matKey === 'luminescent') {
+      const g = ctx.createRadialGradient(32,32,4,32,32,34);
+      g.addColorStop(0,'#ccfbf1'); g.addColorStop(0.55,'#2dd4bf'); g.addColorStop(1,'#0f766e');
+      ctx.fillStyle = g; ctx.fillRect(0,0,64,64);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.strokeRect(4,4,56,56);
+    } else if (matKey === 'farm_soil') {
+      for (let y = 4; y < 64; y += 12) { ctx.fillStyle = 'rgba(25,14,6,0.45)'; ctx.fillRect(0,y,64,4); }
+    } else if (matKey === 'magic_chest') {
+      ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 4; ctx.strokeRect(4,4,56,56);
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(26,26,12,14);
+      ctx.fillStyle = '#60a5fa'; ctx.fillRect(29,29,6,8);
+    } else if (matKey === 'artisan_station') {
+      ctx.strokeStyle = 'rgba(55,30,10,0.55)'; ctx.lineWidth = 3; ctx.strokeRect(3,3,58,58);
+      ctx.fillStyle = 'rgba(255,230,180,0.22)'; ctx.fillRect(10,10,44,12);
+    } else if (matKey === 'bed_furniture') {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(4, 4, 56, 16); // pillow end
+      ctx.strokeStyle = 'rgba(60,20,30,0.45)'; ctx.lineWidth = 3; ctx.strokeRect(2,2,60,60);
+    } else if (matKey === 'flame_shrine') {
+      const g = ctx.createRadialGradient(32,32,4,32,32,32);
+      g.addColorStop(0,'#fef08a'); g.addColorStop(0.5,'#f97316'); g.addColorStop(1,'#9a3412');
+      ctx.fillStyle = g; ctx.fillRect(0,0,64,64);
+    } else if (matKey === 'stained_glass') {
+      // Jewel-toned leaded stained glass mosaic block
+      ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0, 0, 64, 64);
+      // Quadrant stained panes (turquoise, sapphire, amber-gold, coral-violet)
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(4, 4, 26, 26);
+      ctx.fillStyle = '#3b82f6'; ctx.fillRect(34, 4, 26, 26);
+      ctx.fillStyle = '#f59e0b'; ctx.fillRect(4, 34, 26, 26);
+      ctx.fillStyle = '#2dd4bf'; ctx.fillRect(34, 34, 26, 26);
+      // Central glowing jewel diamond
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(32, 14); ctx.lineTo(50, 32); ctx.lineTo(32, 50); ctx.lineTo(14, 32); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.moveTo(32, 22); ctx.lineTo(42, 32); ctx.lineTo(32, 42); ctx.lineTo(22, 32); ctx.closePath(); ctx.fill();
+      // Dark lead cames / framing
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 3.5;
+      ctx.strokeRect(2, 2, 60, 60);
+      ctx.beginPath();
+      ctx.moveTo(32, 0); ctx.lineTo(32, 64); ctx.moveTo(0, 32); ctx.lineTo(64, 32);
+      ctx.moveTo(32, 14); ctx.lineTo(50, 32); ctx.lineTo(32, 50); ctx.lineTo(14, 32); ctx.closePath();
+      ctx.stroke();
+      // Glass specular sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(6, 6, 14, 4);
+    } else if (matKey === 'lily_pad') {
+      ctx.fillStyle = '#0e8ea8'; ctx.fillRect(0, 0, 64, 64); // water beneath pads
+      // Organic lily pads
+      [[18,20,12],[44,24,11],[28,46,13],[48,48,9]].forEach(([cx,cy,r]) => {
+        ctx.fillStyle = '#2d7a42';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0.25, Math.PI * 2 - 0.15); ctx.lineTo(cx, cy); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#3ea357';
+        ctx.beginPath(); ctx.arc(cx - 2, cy - 2, r * 0.55, 0, Math.PI * 2); ctx.fill();
+      });
+      // Pink lotus blossom accents (matching reference pond!)
+      ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(28, 44, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbcfe8'; ctx.beginPath(); ctx.arc(28, 44, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.arc(44, 22, 3.5, 0, Math.PI * 2); ctx.fill();
+    } else if (matKey === 'water') {
+      ctx.fillStyle = 'rgba(255,255,255,0.26)';
+      ctx.fillRect(6, 10, 22, 4); ctx.fillRect(34, 34, 22, 4); ctx.fillRect(12, 52, 20, 3);
+    }
+    const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; return tex;
+  }
+
+  // =========================================================================
+  // 3. LOCKED MASTER BLUEPRINT VOXEL GENERATOR
+  //    4m TILE GRID:
+  //      Shrine:            4x4m   X=-2..+1, Z=-2..+1  (Center = [-0.5, -0.5])
+  //      9x Shrine Void:    12x12m X=-6..+5, Z=-6..+5  (3x3 grid of 4m tiles!)
+  //      Central Pavilion:  24x24m X=-12..+11, Z=-12..+11 (6m gallery all around)
+  //      4 Overlapping Corner Rooms (12x12m each, 4x4m = 1/3 overlap, G-only 6m tall):
+  //        NW Storage:      X=-20..-9, Z=-20..-9
+  //        NE 12-Bed Qtrs:  X=+8..+19, Z=-20..-9
+  //        SW Master Bed:   X=-20..-9, Z=+8..+19
+  //        SE Pets' Qtrs:   X=+8..+19, Z=+8..+19
+  //      Vertical Heights:
+  //        Y=0: Foundation Skirt & Pool Basin
+  //        Y=1: Ground Floor Slab (G)
+  //        Y=2..6: Ground Floor Clear Height (6m total G story!)
+  //        Y=7: Mezzanine Floor Slab (1) & 4 Open-Air Corner Roof Terraces
+  //        Y=8..11: Mezzanine Clear Height (4m story!)
+  //        Y=12: Roof Deck Slab (2) + Recessed Water Channel + SE Glider Launch
+  //        Y=13..18: Solid 360° 12x12m White Limestone Roof Dome (6 layers)
+  // =========================================================================
+  let voxels = [];
+  let voxelMap = new Map();
+  const keyOf = (x, y, z) => `${x},${y},${z}`;
+
+  function setVox(x, y, z, mat, stage, floor, wing, note = '') {
+    x = Math.round(x); y = Math.round(y); z = Math.round(z);
+    voxelMap.set(keyOf(x, y, z), { x, y, z, mat, stage, floor, wing, note });
+  }
+  function delVox(x, y, z) { voxelMap.delete(keyOf(Math.round(x), Math.round(y), Math.round(z))); }
+  function fillBox(x1, y1, z1, x2, y2, z2, mat, stage, floor, wing, note = '') {
+    for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++)
+      for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++)
+        for (let z = Math.min(z1, z2); z <= Math.max(z1, z2); z++)
+          setVox(x, y, z, mat, stage, floor, wing, note);
+  }
+
+  // Footprint helpers
+  const inCentral = (x, z) => x >= -12 && x <= 11 && z >= -12 && z <= 11;
+  const inNW = (x, z) => x >= -20 && x <= -9 && z >= -20 && z <= -9;
+  const inNE = (x, z) => x >= 8 && x <= 19 && z >= -20 && z <= -9;
+  const inSW = (x, z) => x >= -20 && x <= -9 && z >= 8 && z <= 19;
+  const inSE = (x, z) => x >= 8 && x <= 19 && z >= 8 && z <= 19;
+  const inNStairBay = (x, z) => x >= -6 && x <= 5 && z >= -21 && z <= -13;
+  const inSpiralTurret = (x, z) => x >= -16 && x <= -13 && z >= 4 && z <= 7;
+  const inGroundFootprint = (x, z) => inCentral(x, z) || inNW(x, z) || inNE(x, z) || inSW(x, z) || inSE(x, z) || inNStairBay(x, z) || inSpiralTurret(x, z);
+
+  function buildMasterMansion() {
+    voxelMap.clear();
+
+    // =======================================================================
+    // STAGE 1: PLINTH (40x40 OVERLAPPING PLAN), GRAND SOUTH POOL & SHRINE DAIS
+    // =======================================================================
+    for (let x = -20; x <= 19; x++) {
+      for (let z = -21; z <= 19; z++) {
+        if (!inGroundFootprint(x, z)) continue;
+        // Y=0 Foundation Skirt
+        setVox(x, 0, z, 'ancient_stone', 1, 'G', 'shrine', 'Ancient Stone Foundation Plinth');
+
+        // Determine Ground Room Wing & Floor Material at Y=1
+        let wing = 'shrine';
+        let mat = 'white_limestone';
+        let note = 'Central Shrine Hall Floor';
+
+        if (inNW(x, z) && !inCentral(x, z)) { wing = 'storage'; mat = 'ancient_stone'; note = 'NW Magic Storage Room Floor'; }
+        else if (inNE(x, z) && !inCentral(x, z)) { wing = 'quarters'; mat = 'palmwood'; note = 'NE Artisans\' Quarters Floor'; }
+        else if (inSW(x, z) && !inCentral(x, z)) { wing = 'master'; mat = 'palmwood'; note = 'SW Master Bedroom Floor'; }
+        else if (inSpiralTurret(x, z)) { wing = 'master'; mat = 'palmwood'; note = 'Protruding North Secret Spiral Turret Floor'; }
+        else if (inSE(x, z) && !inCentral(x, z)) { wing = 'pets'; mat = 'palmwood'; note = 'SE Pets\' Quarters Floor'; }
+        else if (inNStairBay(x, z)) { wing = 'stairs'; mat = 'white_limestone'; note = 'North Protruding Split-Stair Hall Floor'; }
+        else if (inCentral(x, z)) {
+          // Inside 24x24 Central Hall
+          const in9x = (x >= -6 && x <= 5 && z >= -6 && z <= 5);
+          const on9xBorder = in9x && (x === -6 || x === 5 || z === -6 || z === 5);
+          if (on9xBorder) {
+            mat = 'ancient_stone'; note = '12×12m (9× Shrine) Floor Inlay Border';
+          } else if (in9x) {
+            mat = 'white_limestone'; note = 'Central 12×12m Shrine Atrium Floor';
+          } else {
+            wing = 'artisans'; mat = 'palmwood'; note = 'Artisan Arcade Perimeter Floor (6m Wide)';
+          }
+        }
+        setVox(x, 1, z, mat, 1, 'G', wing, note);
+      }
+    }
+
+    // RAISED 1-BLOCK STEPPED ANCIENT STONE SHRINE DAIS (4x4m, X=-2..+1, Z=-2..+1, DRY WALK-UP)
+    // Outer low step / trim ring at Y=1 (-3..+2)
+    for (let x = -3; x <= 2; x++) {
+      for (let z = -3; z <= 2; z++) {
+        if (x === -3 || x === 2 || z === -3 || z === 2) {
+          const isCorner = (x === -3 || x === 2) && (z === -3 || z === 2);
+          setVox(x, 1, z, isCorner ? 'luminescent' : 'ancient_stone', 1, 'G', 'shrine',
+            isCorner ? 'Shrine Dais Glowing Corner Trim' : 'Shrine Dais Perimeter Border');
+        }
+      }
+    }
+    // Raised 1-block 4x4m Ancient Stone Dais at Y=2 (X=-2..+1, Z=-2..+1)
+    fillBox(-2, 2, -2, 1, 2, 1, 'ancient_stone', 1, 'G', 'shrine', '4×4m Raised Ancient Stone Shrine Dais (1 Shrine Unit)');
+    [[-2,-2],[1,-2],[-2,1],[1,1]].forEach(([cx, cz]) => {
+      setVox(cx, 2, cz, 'luminescent', 1, 'G', 'shrine', 'Flame Altar Dais Accent Light');
+    });
+    // Central 2x2 Flame Altar Brazier & Fire Core at Y=3..4
+    fillBox(-1, 3, -1, 0, 3, 0, 'ancient_stone', 1, 'G', 'shrine', 'Flame Altar Pedestal');
+    fillBox(-1, 4, -1, 0, 4, 0, 'flame_shrine', 1, 'G', 'shrine', 'Level 4+ Flame Altar Fire Core');
+
+    // =======================================================================
+    // GRAND SOUTH REFLECTING POND (FED BY TWIN WATERFALLS), CONTINUING CENTRAL PATH,
+    // AND FLANKING WEST & EAST ESTATE FARMS — ALL 100% WITHIN 80x80m FLAME ALTAR BOUNDS!
+    //   Upper Basin (between SW & SE wings): X=-8..+7,   Z=12..19
+    //   Wide Reflecting Estate Pond:         X=-18..+17, Z=20..38  (36m wide × 19m long!)
+    //   Continuing Dry Central Path:         X=-2..+1,   Z=12..39  (4m wide causeway!)
+    //   West Estate Farm Space:              X=-38..-21, Z=12..37  (18×26m inside -40..+39!)
+    //   East Estate Farm Space:              X=+20..+37, Z=12..37  (18×26m inside -40..+39!)
+    // =======================================================================
+    const inPondArea = (x, z) => (
+      (x >= -8 && x <= 7 && z >= 12 && z <= 19) ||
+      (x >= -18 && x <= 17 && z >= 20 && z <= 38)
+    );
+    for (let x = -19; x <= 18; x++) {
+      for (let z = 12; z <= 39; z++) {
+        const isPath = (x >= -2 && x <= 1 && z >= 12 && z <= 39);
+        if (isPath) {
+          setVox(x, 0, z, 'ancient_stone', 1, 'G', 'water', 'Central Causeway Foundation Pier');
+          const isCurb = (x === -2 || x === 1);
+          const isLamp = isCurb && (z === 15 || z === 22 || z === 29 || z === 36);
+          setVox(x, 1, z, isLamp ? 'luminescent' : (isCurb ? 'white_limestone' : 'palmwood'), 1, 'G', 'water',
+            isLamp ? 'Grand Path Glowing Bollard' : 'Continuing Central Path Down Middle of Pond');
+          continue;
+        }
+        if (inPondArea(x, z)) {
+          const isOuterEmbankment =
+            (z === 38) ||
+            (z >= 20 && (x === -18 || x === 17)) ||
+            (z === 20 && (x <= -9 || x >= 8));
+          if (isOuterEmbankment) {
+            setVox(x, 0, z, 'ancient_stone', 1, 'G', 'water', 'Grand Reflecting Pond Stone Embankment');
+            setVox(x, 1, z, 'white_limestone', 1, 'G', 'water', 'Grand Pond Coping & Lakeside Walk');
+          } else {
+            const underFall = (z === 13 && ((x >= -5 && x <= -4) || (x >= 3 && x <= 4)));
+            setVox(x, 0, z, underFall ? 'luminescent' : 'ancient_stone', 1, 'G', 'water',
+              underFall ? 'Waterfall Splash Basin Glow' : 'Grand Reflecting Pond Bed');
+            // Organic Lily Pad & Lotus Clusters floating on the pond (matching estate reference photo!)
+            const inLilyCluster =
+              (z >= 23 && z <= 27 && ((x >= -15 && x <= -8) || (x >= 7 && x <= 14))) ||
+              (z >= 31 && z <= 35 && ((x >= -13 && x <= -4) || (x >= 3 && x <= 12)));
+            const lilyNoise = ((Math.abs(x * 7 + z * 13) % 5) !== 0);
+            if (inLilyCluster && lilyNoise) {
+              setVox(x, 1, z, 'lily_pad', 8, 'G', 'water', 'Floating Pond Lily Pads & Pink Lotus');
+            } else {
+              setVox(x, 1, z, 'water', 1, 'G', 'water', 'Grand Reflecting Estate Pond');
+            }
+          }
+        }
+      }
+    }
+    // South Entrance Plaza Apron at the foot of the Central Path (X=-6..+5, Z=39, strictly inside Z<=39 Altar!)
+    // Plus 4 Enshrouded Wall Drains embedded in South Pond Embankment (Z=38) so waterfalls never flood the causeway or farms!
+    [-14, -6, 5, 13].forEach(dx => {
+      setVox(dx, 1, 38, 'iron_frame', 8, 'G', 'water', 'Enshrouded Pond Overflow Wall Drain (Caps Pond Water Level!)');
+    });
+    fillBox(-6, 0, 39, 5, 0, 39, 'ancient_stone', 1, 'G', 'water', 'South Estate Arrival Gate Apron');
+    fillBox(-6, 1, 39, 5, 1, 39, 'white_limestone', 1, 'G', 'water', 'South Estate Arrival Gate Apron');
+    setVox(-6, 2, 39, 'ancient_stone', 1, 'G', 'water', 'Estate Gate Pillar');
+    setVox(-6, 3, 39, 'luminescent', 1, 'G', 'water', 'Estate Gate Lantern');
+    setVox( 5, 2, 39, 'ancient_stone', 1, 'G', 'water', 'Estate Gate Pillar');
+    setVox( 5, 3, 39, 'luminescent', 1, 'G', 'water', 'Estate Gate Lantern');
+
+    // FLANKING WEST & EAST ESTATE FARM SPACES (100% WITHIN 80x80m FLAME ALTAR: X=-38..-22 & X=+21..+37, Z=12..37)
+    const buildEstateFarm = (side, xStart, xEnd) => {
+      // Lakeside & Mansion-side Palmwood promenade (zero overlap with SW/SE wings!)
+      const isW = (side === 'West');
+      for (let z = 12; z <= 38; z++) {
+        const px1 = isW ? -21 : 20;
+        setVox(px1, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Estate Farm Walkway`);
+        setVox(px1, 1, z, 'palmwood', 1, 'G', 'farms', `${side} Estate Farm Walkway`);
+        if (z >= 20) {
+          const px2 = isW ? -19 : 18;
+          const px3 = isW ? -20 : 19;
+          [px2, px3].forEach(px => {
+            setVox(px, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Lakeside Promenade`);
+            setVox(px, 1, z, 'palmwood', 1, 'G', 'farms', `${side} Lakeside Promenade`);
+          });
+        }
+      }
+      // 3 Large Rectangular Fertilized Farm Soil Plots separated by stone walkways & irrigation rills!
+      const plotZRanges = [[12, 19], [21, 28], [30, 37]];
+      plotZRanges.forEach(([z1, z2], pIdx) => {
+        if (pIdx > 0) {
+          fillBox(xStart, 0, z1 - 1, xEnd, 0, z1 - 1, 'ancient_stone', 1, 'G', 'farms', `${side} Farm Walkway`);
+          fillBox(xStart + 1, 0, z1 - 1, xEnd - 1, 0, z1 - 1, 'water', 8, 'G', 'farms', `${side} Farm Irrigation Channel`);
+        }
+        for (let x = xStart; x <= xEnd; x++) {
+          for (let z = z1; z <= z2; z++) {
+            const isBorder = (x === xStart || x === xEnd || z === z1 || z === z2);
+            if (isBorder) {
+              setVox(x, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Estate Farm Raised Curb`);
+            } else {
+              setVox(x, 0, z, 'farm_soil', 1, 'G', 'farms', `${side} Estate Fertilized Farm Soil Plot ${pIdx + 1}`);
+              if ((x % 2 === 0) && ((z - z1) % 2 === 1)) {
+                setVox(x, 1, z, 'crop_foliage', 8, 'G', 'farms', `${side} Estate Farm Crop Row (Within 80m Altar)`);
+              }
+            }
+          }
+        }
+      });
+    };
+    buildEstateFarm('West', -38, -22);
+    buildEstateFarm('East',  21,  37);
+
+    // =======================================================================
+    // STAGE 2: 6m CARVED ANCIENT STONE PILLARS & CORBEL BRACKETS (STEP 3.1)
+    // =======================================================================
+    // 4 Symmetrical Atrium Corner Pillars framing the 12x12m (9x shrine) opening at X=-7/+6, Z=-7/+6 (Y=2..6)
+    // (All 4 central sightlines AND all 4 overlapping corner-room entrances are 100% column-free!)
+    const mainPillars = [
+      [-7, -7, 'Atrium NW Pillar (Supports 12×12m Void & Dome)'],
+      [ 6, -7, 'Atrium NE Pillar (Supports 12×12m Void & Dome)'],
+      [-7,  6, 'Atrium SW Pillar (Supports 12×12m Void & Dome)'],
+      [ 6,  6, 'Atrium SE Pillar (Supports 12×12m Void & Dome)']
+    ];
+    mainPillars.forEach(([px, pz, label]) => {
+      fillBox(px, 2, pz, px, 6, pz, 'ancient_stone', 2, 'G', 'shrine', label);
+      // Carved corbel brackets at Y=6 under Mezzanine slab (Step 3.1 detail!)
+      if (Math.abs(px + 0.5) < 8 && Math.abs(pz + 0.5) < 8) {
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx, dz]) => {
+          const cx = px + dx, cz = pz + dz;
+          // Don't protrude into the 12x12 void (-6..+5)
+          if (cx >= -6 && cx <= 5 && cz >= -6 && cz <= 5) return;
+          setVox(cx, 6, cz, 'ancient_stone', 2, 'G', 'shrine', 'Carved Ancient Stone Corbel Bracket');
+        });
+      }
+    });
+
+    // =======================================================================
+    // STAGE 3: GROUND FLOOR ARTISAN TOOLS (AROUND SHRINE WALLS) + 4 CORNER ROOMS
+    // =======================================================================
+    // A. ARTISAN TOOLS LINING CENTRAL HALL PERIMETER WALLS NEAR THE SHRINE (24x24 hall, 100% in Storage reach!)
+    // West Arcade Wall (X=-11, Z=-7..+6) — Blacksmith & Carpenter right outside NW Storage Room!
+    fillBox(-11, 2, -6, -11, 3, -4, 'ancient_stone', 3, 'G', 'artisans', 'Blacksmith Forge & Smelter');
+    setVox(-11, 3, -5, 'flame_shrine', 3, 'G', 'artisans', 'Blacksmith Forge Fire');
+    setVox(-11, 2, -2, 'artisan_station', 3, 'G', 'artisans', 'Blacksmith Anvil & Charcoal Kiln');
+    setVox(-11, 2,  0, 'artisan_station', 3, 'G', 'artisans', 'Carpenter Table Saw');
+    setVox(-11, 2,  2, 'artisan_station', 3, 'G', 'artisans', 'Carpenter Kiln & Workbench');
+    setVox(-11, 2,  4, 'artisan_station', 3, 'G', 'artisans', 'Quick-Repair Anvil & Workbench');
+
+    // East Arcade Wall (X=+10, Z=-7..+6) — Alchemist, Hunter & Farmer Culinary Stations!
+    fillBox(10, 2, -6, 10, 2, -4, 'artisan_station', 3, 'G', 'artisans', 'Alchemist Lab & Alchemy Station');
+    setVox(10, 3, -5, 'luminescent', 3, 'G', 'artisans', 'Alchemist Glowing Reagent Rack');
+    setVox(10, 2, -1, 'artisan_station', 3, 'G', 'artisans', 'Hunter Tanning Station & Drying Rack');
+    setVox(10, 2,  1, 'artisan_station', 3, 'G', 'artisans', 'Hunter Spindle & Loom');
+    setVox(10, 2,  4, 'artisan_station', 3, 'G', 'artisans', 'Farmer Seedbed & Oven');
+    setVox(10, 3,  4, 'flame_shrine', 3, 'G', 'artisans', 'Farmer Baking Oven Hearth');
+
+    // North Arcade Flanking Walls (Z=-11, X=-8..-5 and X=+4..+7) — Quick-Drop & Prep Counters
+    fillBox(-8, 2, -11, -6, 2, -11, 'magic_chest', 3, 'G', 'artisans', 'Quick-Drop Magic Chests (Near Shrine)');
+    fillBox(5, 2, -11, 7, 2, -11, 'artisan_station', 3, 'G', 'artisans', 'Kitchen Prep Counter & Seed Pantry');
+
+    // B. NW OVERLAPPING CORNER ROOM (X=-20..-9, Z=-20..-9): MAGIC CHEST STORAGE ROOM (48 MAGIC CHESTS!)
+    // 4 neat double-tiered rows of Magic Chests (4 rows × 6 long × 2 tiers = 48 Magic Chests!)
+    [-19, -16, -13, -10].forEach((sx, ri) => {
+      for (let sz = -19; sz <= -12; sz += 1) {
+        if (sz === -15) continue; // center cross-aisle
+        if (ri === 3 && sz >= -13) continue; // clear doorway into Central Artisan Hall
+        setVox(sx, 2, sz, 'magic_chest', 3, 'G', 'storage', 'NW Vault Magic Chest (Lower Tier)');
+        setVox(sx, 3, sz, 'magic_chest', 3, 'G', 'storage', 'NW Vault Magic Chest (Upper Tier)');
+        setVox(sx, 4, sz, 'palmwood', 3, 'G', 'storage', 'Storage Shelving Top');
+      }
+    });
+    setVox(-15, 6, -15, 'luminescent', 3, 'G', 'storage', 'Storage Vault Ceiling Luminescent Light');
+
+    // C. NE OVERLAPPING CORNER ROOM (X=+8..+19, Z=-20..-9): ARTISANS' QUARTERS — 12 REAL-SCALE ENSHROUDED BEDS!
+    // Spaced for real 1.5m×2.0m Enshrouded beds with ≥1.0m NPC walking aisles:
+    //   North Wall (4 beds), East Wall (4 beds), Center Back-to-Back Dorm Bay (4 beds) = 12 beds!
+    const bedSpots = [
+      // North wall: 4 beds (2.5m spacing, Z=-19..-18)
+      [9, -19, 'v'], [12, -19, 'v'], [15, -19, 'v'], [18, -19, 'v'],
+      // East wall: 4 beds (2m spacing, X=17..18)
+      [18, -16, 'h'], [18, -14, 'h'], [18, -12, 'h'], [18, -10, 'h'],
+      // Center dorm bay: 4 beds (clear 2m walkway on all sides!)
+      [11, -15, 'v'], [14, -15, 'v'], [11, -12, 'v'], [14, -12, 'v']
+    ];
+    bedSpots.forEach(([bx, bz, dir], idx) => {
+      const label = `Artisan Bed #${idx + 1} of 12 (Real 1.5×2m Enshrouded Clearance)`;
+      setVox(bx, 2, bz, 'bed_furniture', 3, 'G', 'quarters', label);
+      if (dir === 'v') setVox(bx, 2, bz + 1, 'bed_furniture', 3, 'G', 'quarters', label);
+      else setVox(bx - 1, 2, bz, 'bed_furniture', 3, 'G', 'quarters', label);
+    });
+    // Shared hearth & cozy lantern in NE Quarters
+    setVox(13, 2, -13, 'artisan_station', 3, 'G', 'quarters', 'Artisans\' Shared Nightstand / Hearth Table');
+    setVox(14, 6, -15, 'luminescent', 3, 'G', 'quarters', 'Artisans\' Quarters Chandelier Glow');
+
+    // D. SW OVERLAPPING CORNER ROOM (X=-20..-9, Z=+8..+19): MASTER BEDROOM (MAX COMFORT) + SECRET SPIRAL STAIR!
+    // King Canopy Bed
+    fillBox(-18, 2, 14, -15, 2, 16, 'bed_furniture', 3, 'G', 'master', 'Max-Comfort King Master Bed');
+    fillBox(-18, 3, 14, -18, 4, 16, 'palmwood', 3, 'G', 'master', 'Master Bed Canopy Headboard');
+    // Luxury Fireplace Hearth (West Wall)
+    fillBox(-19, 2, 10, -19, 5, 12, 'ancient_stone', 3, 'G', 'master', 'Max-Comfort Master Fireplace');
+    setVox(-19, 2, 11, 'flame_shrine', 3, 'G', 'master', 'Master Comfort Hearth Fire');
+    // Lounge Seating, Bath / Rug & Chandelier
+    fillBox(-14, 2, 17, -12, 2, 17, 'artisan_station', 3, 'G', 'master', 'Master Poolside Lounge Sofa');
+    setVox(-15, 6, 14, 'luminescent', 3, 'G', 'master', 'Master Suite Luminescent Cove Light');
+
+    // PROTRUDING SECRET SPIRAL STAIRCASE ON NORTH EXTERIOR OF SW MASTER BEDROOM (X=-16..-13, Z=+4..+7, Y=2..12 → Roof Deck Y=13!)
+    // Protrudes cleanly into the green notch outside the bedroom North wall (Z=8) — 0% intrusion into Master Bedroom OR SW Pergola Terrace!
+    // Exact 8-step-per-turn orthogonal spiral around Ancient Stone newel post (-14, 6) — 7m headroom per turn!
+    const spiralCoords = [
+      [-14, 7], [-13, 7], [-13, 6], [-13, 5], [-14, 5], [-15, 5], [-15, 6], [-15, 7]
+    ];
+    fillBox(-14, 2, 6, -14, 13, 6, 'ancient_stone', 3, 'G', 'master', 'Secret Master Spiral Stair Newel Post');
+    for (let y = 2; y <= 12; y++) {
+      const [sx, sz] = spiralCoords[(y - 2) % spiralCoords.length];
+      const fl = y <= 6 ? 'G' : (y <= 11 ? '1' : '2');
+      const st = y <= 6 ? 3 : (y <= 11 ? 6 : 8);
+      setVox(sx, y, sz, 'palmwood', st, fl, 'master', `Secret Master Spiral Step ${y - 1}/11 (Y=${y} → Roof Deck Y=13)`);
+    }
+    // Protruding White Limestone turret walls on Mezzanine & Double-Roof (Y=7..12; Ground walls Y=2..6 are generated by Stage 4 outer perimeter!)
+    // Plus shared South wall Z=8 between Bedroom & Turret (Ground secret doorway open at X=-14, Z=8, Y=2..4!)
+    for (let y = 2; y <= 12; y++) {
+      const fl = y <= 6 ? 'G' : (y <= 11 ? '1' : '2');
+      const st = y <= 6 ? 4 : (y <= 11 ? 6 : 8);
+      // Shared North bedroom / South turret wall at Z=8 (X=-16..-13)
+      // Real Enshrouded 2m-wide (4 small blocks) × 3m-tall doorway at X=-15..-14, Y=2..4 (fits Secret Bookshelf Door!)
+      for (let x = -16; x <= -13; x++) {
+        if ((x === -15 || x === -14) && y <= 4) continue; // 2m×3m Secret Bookshelf Doorway into 3×3m Spiral Turret!
+        setVox(x, y, 8, 'white_limestone', st, fl, 'master', 'Master Bedroom / Secret Spiral Shared Wall');
+      }
+      // Solid East partition wall at X=-12 (Z=4..7, ALL heights Y=2..12) so the secret spiral stair is 100% HIDDEN from the Main Shrine Hall!
+      for (let z = 4; z <= 7; z++) setVox(-12, y, z, 'white_limestone', st, fl, 'master', 'Main Hall / Secret Spiral Concealing Wall');
+      // Mezzanine & lower-roof height turret outer walls (Y=7..12) rising cleanly to Roof Deck Y=13
+      if (y >= 7) {
+        for (let x = -16; x <= -13; x++) setVox(x, y, 4, 'white_limestone', st, fl, 'master', 'Protruding Spiral Turret North Wall');
+        for (let z = 4; z <= 8; z++) setVox(-16, y, z, 'white_limestone', st, fl, 'master', 'Protruding Spiral Turret West Wall');
+      }
+    }
+
+    // E. SE OVERLAPPING CORNER ROOM (X=+8..+19, Z=+8..+19): PETS' QUARTERS!
+    // Indoor-outdoor Fertilized Soil & Hay sanctuary strip + cozy Pet Beds & Feed Troughs
+    fillBox(14, 1, 14, 18, 1, 18, 'farm_soil', 3, 'G', 'pets', 'Pets\' Indoor-Outdoor Garden Floor');
+    setVox(17, 2, 17, 'crop_foliage', 3, 'G', 'pets', 'Pet Sanctuary Shrubbery');
+    // 6 Cozy Pet Beds / Cushions (wolves, dogs, cats, goats, yaks)
+    [[10, 14], [10, 16], [10, 18], [12, 18], [15, 11], [17, 11]].forEach(([px, pz], i) => {
+      setVox(px, 2, pz, 'bed_furniture', 3, 'G', 'pets', `Pet Bed #${i + 1} (SE Pets' Quarters)`);
+    });
+    fillBox(12, 2, 12, 14, 2, 12, 'artisan_station', 3, 'G', 'pets', 'Pet Feed Troughs & Water Bowl');
+    setVox(14, 6, 14, 'luminescent', 3, 'G', 'pets', 'Pets\' Quarters Warm Glow Light');
+
+    // =======================================================================
+    // STAGE 4: 6m GROUND EXTERIOR WALLS (ZERO GLASS) + PROTRUDING NORTH SPLIT T-STAIR
+    // =======================================================================
+    for (let x = -20; x <= 19; x++) {
+      for (let z = -21; z <= 19; z++) {
+        if (!inGroundFootprint(x, z)) continue;
+        // Check if on outer perimeter of ground footprint
+        const isEdge = !inGroundFootprint(x + 1, z) || !inGroundFootprint(x - 1, z) || !inGroundFootprint(x, z + 1) || !inGroundFootprint(x, z - 1);
+        if (!isEdge) continue;
+
+        let wing = 'shrine';
+        if (inNW(x, z)) wing = 'storage';
+        else if (inNE(x, z)) wing = 'quarters';
+        else if (inSW(x, z) || inSpiralTurret(x, z)) wing = 'master';
+        else if (inSE(x, z)) wing = 'pets';
+        else if (inNStairBay(x, z)) wing = 'stairs';
+
+        for (let y = 2; y <= 6; y++) {
+          // Grand Front (South) Entry Portal facing the Infinity Pool & Palmwood Bridge (X=-2..+1, Z=11, Y=2..5)
+          if (z === 11 && x >= -2 && x <= 1 && y <= 5) continue;
+          // Open breezeway arch into SE Pets' Quarters garden (X=19, Z=14..16, Y=2..4)
+          if (x === 19 && z >= 14 && z <= 16 && y <= 4) continue;
+
+          // Tall Miami Modern Open Iron Window Frames (NO glass blocks!)
+          let isWin = false;
+          if (y >= 3 && y <= 5) {
+            if (inNStairBay(x, z) && z === -21 && x >= -4 && x <= 3) isWin = true;
+            else if (z === 19 && ((x >= -17 && x <= -12) || (x >= 11 && x <= 16))) isWin = true;
+            else if (z === -20 && ((x >= -17 && x <= -12) || (x >= 11 && x <= 16))) isWin = true;
+            else if (x === -20 && ((z >= -17 && z <= -12) || (z >= 11 && z <= 16))) isWin = true;
+            else if (x === 19 && ((z >= -17 && z <= -12) || (z >= 10 && z <= 12))) isWin = true;
+            else if ((z === 11 && ((x >= -6 && x <= -4) || (x >= 3 && x <= 5)))) isWin = true;
+          }
+          // Skip overwriting primary structural pillars
+          if (voxelMap.has(keyOf(x, y, z)) && voxelMap.get(keyOf(x, y, z)).stage === 2) continue;
+
+          setVox(x, y, z, isWin ? 'iron_frame' : 'white_limestone', 4, 'G', wing,
+            isWin ? 'Tall Iron Window Frame (Zero Glass)' : '6m Ground Floor White Limestone Wall');
+        }
+      }
+    }
+
+    // Clean flush 6m ceiling transition into all 4 overlapping corner rooms (no obstructing corner pillars or floating headers!)
+
+    // =======================================================================
+    // PROTRUDING BACK-CENTER (NORTH) GRAND SPLIT T-STAIRCASE (UNIFORM 1:1 STEPS, 5m+ HEADROOM!)
+    //   Ground (Y=1) → Half-Landing (Y=4) via Center Flight (X=-2..+1):
+    //     Step 1: Y=2 at Z=-13  |  Step 2: Y=3 at Z=-14  |  Step 3 / Half-Landing: Y=4 at Z=-15..-18 (X=-5..+4)
+    //   Half-Landing (Y=4) → Mezzanine (Y=7) via Symmetrical Left (X=-5..-4) & Right (X=+3..+4) Split Flights:
+    //     Step 4: Y=5 at Z=-14  |  Step 5: Y=6 at Z=-13  |  Step 6 (Arrival): Y=7 at Z=-12 (Mezzanine!)
+    // =======================================================================
+    // Center Flight (X=-2..+1) with solid Ancient Stone under-carriage & Palmwood treads
+    fillBox(-2, 2, -13, 1, 2, -13, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair Center Step 1 (Y=2)');
+    fillBox(-2, 2, -14, 1, 2, -14, 'ancient_stone', 4, 'G', 'stairs', 'Split T-Stair Under-Carriage');
+    fillBox(-2, 3, -14, 1, 3, -14, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair Center Step 2 (Y=3)');
+    // Solid support piers & Grand Half-Landing at Y=4 (X=-5..+4, Z=-20..-15 — 6m deep spacious landing!)
+    fillBox(-5, 2, -20, -5, 3, -15, 'ancient_stone', 4, 'G', 'stairs', 'Half-Landing West Support Wall');
+    fillBox( 4, 2, -20,  4, 3, -15, 'ancient_stone', 4, 'G', 'stairs', 'Half-Landing East Support Wall');
+    fillBox(-2, 2, -15,  1, 3, -15, 'ancient_stone', 4, 'G', 'stairs', 'Half-Landing Center Support');
+    fillBox(-5, 4, -20,  4, 4, -15, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair Grand Half-Landing (Y=4, 45° Hammer Stairs)');
+    // Symmetrical Split Return Flights (exact 1:1 rise!) — West (X=-5..-4) & East (X=+3..+4)
+    fillBox(-5, 4, -14, -4, 4, -14, 'ancient_stone', 4, 'G', 'stairs', 'West Split Flight Stringer');
+    fillBox(-5, 5, -14, -4, 5, -14, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair West Step 4 (Y=5)');
+    fillBox(-5, 5, -13, -4, 5, -13, 'ancient_stone', 4, 'G', 'stairs', 'West Split Flight Stringer');
+    fillBox(-5, 6, -13, -4, 6, -13, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair West Step 5 (Y=6 → Mezzanine Y=7)');
+    fillBox( 3, 4, -14,  4, 4, -14, 'ancient_stone', 4, 'G', 'stairs', 'East Split Flight Stringer');
+    fillBox( 3, 5, -14,  4, 5, -14, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair East Step 4 (Y=5)');
+    fillBox( 3, 5, -13,  4, 5, -13, 'ancient_stone', 4, 'G', 'stairs', 'East Split Flight Stringer');
+    fillBox( 3, 6, -13,  4, 6, -13, 'palmwood', 4, 'G', 'stairs', 'Split T-Stair East Step 5 (Y=6 → Mezzanine Y=7)');
+    // Sleek Iron Balustrades separating Center Flight from West/East Return Wings (X=-3 and X=+2)
+    setVox(-3, 3, -13, 'iron_frame', 4, 'G', 'stairs', 'Center Stair Iron Balustrade');
+    setVox(-3, 4, -14, 'iron_frame', 4, 'G', 'stairs', 'Center Stair Iron Balustrade');
+    setVox(-3, 6, -14, 'iron_frame', 4, 'G', 'stairs', 'West Return Stair Iron Handrail');
+    setVox(-3, 7, -13, 'iron_frame', 4, 'G', 'stairs', 'West Return Stair Iron Handrail');
+    setVox( 2, 3, -13, 'iron_frame', 4, 'G', 'stairs', 'Center Stair Iron Balustrade');
+    setVox( 2, 4, -14, 'iron_frame', 4, 'G', 'stairs', 'Center Stair Iron Balustrade');
+    setVox( 2, 6, -14, 'iron_frame', 4, 'G', 'stairs', 'East Return Stair Iron Handrail');
+    setVox( 2, 7, -13, 'iron_frame', 4, 'G', 'stairs', 'East Return Stair Iron Handrail');
+
+    // =======================================================================
+    // STAGE 5: LEVEL 1 MEZZANINE SLAB (Y=7), 12x12m (9x SHRINE) VOID & IRON RAILINGS
+    // =======================================================================
+    for (let x = -20; x <= 19; x++) {
+      for (let z = -21; z <= 19; z++) {
+        if (!inGroundFootprint(x, z)) continue;
+        // EXACT 12x12m (9x SHRINE SIZE) CENTRAL ATRIUM OPENING DIRECTLY ABOVE SHRINE!
+        if (x >= -6 && x <= 5 && z >= -6 && z <= 5) continue;
+        // Keep the ENTIRE protruding North Stair Bay interior OPEN at Y=7 so Split T-Stair has soaring headroom!
+        if (inNStairBay(x, z) && x >= -5 && x <= 4 && z >= -20 && z <= -13) continue;
+        // Keep the Protruding SW Spiral Turret shaft OPEN at Y=7 (X=-15..-13, Z=5..7) — SW Pergola Terrace stays 100% solid!
+        if (x >= -15 && x <= -13 && z >= 5 && z <= 7) continue;
+
+        const isCornerRoof = !inCentral(x, z) && !inNStairBay(x, z) && !inSpiralTurret(x, z);
+        const isAtriumRim = (x === -7 || x === 6) && (z >= -7 && z <= 6) || (z === -7 || z === 6) && (x >= -7 && x <= 6);
+
+        let wing = 'gallery';
+        let mat = 'palmwood';
+        let note = 'Mezzanine Gallery Floor Slab (Y=7)';
+        if (inNStairBay(x, z)) { wing = 'stairs'; mat = 'white_limestone'; note = 'North Stair Pavilion Floor 1 Landing'; }
+        else if (isCornerRoof) {
+          wing = 'terraces';
+          mat = 'white_limestone';
+          note = 'Open-Air Mezzanine Corner Roof Terrace (Y=7)';
+        } else if (isAtriumRim) {
+          mat = 'ancient_stone';
+          note = '12×12m (9× Shrine) Mezzanine Opening Rim Beam';
+        }
+        setVox(x, 7, z, mat, 5, '1', wing, note);
+      }
+    }
+
+    // CONTINUOUS DARK IRON BAR RAILINGS AROUND THE ENTIRE 12x12m (9x SHRINE) OPENING (Y=8, STEP 3.3!)
+    for (let i = -7; i <= 6; i++) {
+      [[i, -7], [i, 6], [-7, i], [6, i]].forEach(([rx, rz]) => {
+        const isCorner = (rx === -7 || rx === 6) && (rz === -7 || rz === 6);
+        if (isCorner) {
+          // 4 Atrium structural columns continue through Floor 1 (Y=8..11) to support the Roof Dome!
+          fillBox(rx, 8, rz, rx, 11, rz, 'ancient_stone', 5, '1', 'shrine', 'Atrium Corner Column (Supports 12×12m Roof Dome)');
+          setVox(rx, 11, rz, 'luminescent', 5, '1', 'shrine', 'Mezzanine Atrium Spotlight');
+        } else {
+          setVox(rx, 8, rz, 'iron_frame', 5, '1', 'gallery', 'Atrium Overlook Iron Bar Railing (Step 3.3)');
+        }
+      });
+    }
+
+    // =======================================================================
+    // STAGE 6: MEZZANINE (4m TALL, Y=8..11) — CENTRAL FOSSIL & TROPHY GALLERY (STEP 3.3)
+    //          + CONTINUATION OF PROTRUDING NORTH STAIR BAY UP TO ROOF (Y=12)
+    // =======================================================================
+    // 24x24m Mezzanine Pavilion Walls (X=-12/+11, Z=-12/+11, Y=8..11) + Protruding North Stair Bay Walls
+    for (let x = -12; x <= 11; x++) {
+      for (let z = -21; z <= 11; z++) {
+        const inMezz = inCentral(x, z) || inNStairBay(x, z);
+        if (!inMezz) continue;
+        const isEdge = !(inCentral(x+1, z) || inNStairBay(x+1, z)) ||
+                       !(inCentral(x-1, z) || inNStairBay(x-1, z)) ||
+                       !(inCentral(x, z+1) || inNStairBay(x, z+1)) ||
+                       !(inCentral(x, z-1) || inNStairBay(x, z-1));
+        if (!isEdge) continue;
+
+        const wing = inNStairBay(x, z) ? 'stairs' : 'gallery';
+        for (let y = 8; y <= 11; y++) {
+          // 4 Wide Terrace Doors out onto the 4 Corner Roof Terraces (NW, NE, SW, SE)!
+          const isTerraceDoor = (y <= 10) && (
+            ((x === -12 || x === 11) && (z >= -10 && z <= -9)) ||
+            (z === 11 && ((x >= -10 && x <= -9) || (x >= 8 && x <= 9)))
+          );
+          if (isTerraceDoor) continue;
+
+          // Symmetrical Ancient Stone Pilasters around center -0.5 (pairs at ±11.5, ±6.5, ±2.5 — ZERO center pillar!)
+          const symCoord = (x === -12 || x === 11) ? z : x;
+          const isPilaster = !inNStairBay(x, z) && [-12, -7, -3, 2, 6, 11].includes(symCoord);
+          // Open Iron Window Frames looking out over the pool & terraces (wide unobstructed center window X=-2..+1!)
+          const isWin = (y === 9 || y === 10) && !isPilaster && (
+            (z === 11 && x >= -6 && x <= 5 && x !== -5 && x !== -4 && x !== 3 && x !== 4) ||
+            (inNStairBay(x, z) && z === -21 && x >= -4 && x <= 3) ||
+            ((x === -12 || x === 11) && z >= -6 && z <= 5)
+          );
+          setVox(x, y, z, isPilaster ? 'ancient_stone' : (isWin ? 'iron_frame' : 'white_limestone'), 6, '1', wing,
+            isPilaster ? 'Gallery Ancient Stone Wall Pilaster (Step 3.3)' : (isWin ? 'Gallery Iron Window Frame' : 'Mezzanine Gallery Wall'));
+        }
+      }
+    }
+
+    // STEP 3.3 FOSSIL & TROPHY GALLERY EXHIBITS AROUND ALL 4 SIDES OF THE 12x12m VOID!
+    // Ancient Stone Display Pedestals (Fossils & Relics) lining the 6m Exhibition Promenade
+    const pedestals = [
+      // South Promenade
+      [-6, 8], [-3, 8], [2, 8], [5, 8],
+      // North Promenade
+      [-6, -9], [5, -9],
+      // West Promenade (symmetrical around Z = -0.5)
+      [-9, -5], [-9, -2], [-9, 1], [-9, 4],
+      // East Promenade (symmetrical around Z = -0.5)
+      [8, -5], [8, -2], [8, 1], [8, 4]
+    ];
+    pedestals.forEach(([px, pz], i) => {
+      setVox(px, 8, pz, 'ancient_stone', 6, '1', 'gallery', `Ancient Stone Fossil & Relic Pedestal #${i + 1}`);
+      setVox(px, 9, pz, 'artisan_station', 6, '1', 'gallery', 'Mounted Fossil / Relic Exhibit');
+    });
+    // Armor Display Mannequins, Weapon Racks & Mounted Boss Trophies along outer walls (Step 3.3!)
+    [[-11, -3], [-11, 2], [10, -3], [10, 2]].forEach(([mx, mz]) => {
+      setVox(mx, 8, mz, 'ancient_stone', 6, '1', 'gallery', 'Armor Mannequin / Weapon Rack Base');
+      setVox(mx, 9, mz, 'artisan_station', 6, '1', 'gallery', 'Armor Display Mannequin / Weapon Rack');
+    });
+    // Mounted Boss Heads (Fell Wyvern, Vukah) high on gallery walls (Y=10) + Luminescent Gallery Spotlights (Y=11)
+    [[-11, -6], [-11, 5], [10, -6], [10, 5], [-8, -11], [7, -11]].forEach(([tx, tz]) => {
+      setVox(tx, 10, tz, 'artisan_station', 6, '1', 'gallery', 'Mounted Boss Trophy Plaque (Wyvern / Vukah)');
+      setVox(tx, 11, tz, 'luminescent', 6, '1', 'gallery', 'Trophy Gallery Ceiling Spotlight');
+    });
+
+    // PROTRUDING NORTH STAIR CONTINUATION: FLOOR 1 BRIDGE (Z=-12, Y=7) → DOUBLE-THICK ROOF DECK (Z=-18, Y=13)
+    // Exact 1:1 uniform steps rising North directly over the lower center flight (5m–8m clear headroom at every step!)
+    for (let s = 0; s < 5; s++) {
+      const sy = 8 + s; // Y = 8, 9, 10, 11, 12 (exact 5 steps up to Y=13 Roof Arrival at Z=-18!)
+      const sz = -13 - s; // Z = -13, -14, -15, -16, -17
+      const fl = sy <= 11 ? '1' : '2';
+      const st = sy <= 11 ? 6 : 8;
+      fillBox(-2, sy, sz, 1, sy, sz, 'palmwood', st, fl, 'stairs', `North Stair to Roof Step ${s + 1}/5 (Y=${sy} → Roof Deck Y=13)`);
+      // Solid Ancient Stone underside stringer along step edges so steps never look paper-thin
+      setVox(-2, sy - 1, sz, 'ancient_stone', st, fl, 'stairs', 'Roof Stair Stringer');
+      setVox( 1, sy - 1, sz, 'ancient_stone', st, fl, 'stairs', 'Roof Stair Stringer');
+      // Safety Iron Handrails flanking the Roof Stair flight
+      if (sy <= 11) {
+        setVox(-3, sy + 1, sz, 'iron_frame', 6, '1', 'stairs', 'Roof Stair Iron Handrail');
+        setVox( 2, sy + 1, sz, 'iron_frame', 6, '1', 'stairs', 'Roof Stair Iron Handrail');
+      }
+    }
+    // Mezzanine safety railing overlooking the open stair bay between Split arrivals & Roof stair
+    setVox(-3, 8, -12, 'iron_frame', 6, '1', 'stairs', 'Mezzanine Stairwell Railing');
+    setVox( 2, 8, -12, 'iron_frame', 6, '1', 'stairs', 'Mezzanine Stairwell Railing');
+
+    // =======================================================================
+    // STAGE 7: 4 OPEN-AIR MEZZANINE CORNER ROOF TERRACES (Y=7..11)
+    //   BACK ROOFS (NW & NE): Raised Fertilized Farm Soil Crop Terraces!
+    //   FRONT ROOFS (SW & SE): Open-Air Miami Lounges & Palmwood Pergolas!
+    // =======================================================================
+    const cornerTerraces = [
+      { name: 'NW', x1: -20, x2: -9, z1: -20, z2: -9, type: 'farm' },
+      { name: 'NE', x1:   8, x2: 19, z1: -20, z2: -9, type: 'farm' },
+      { name: 'SW', x1: -20, x2: -9, z1:   8, z2: 19, type: 'pergola' },
+      { name: 'SE', x1:   8, x2: 19, z1:   8, z2: 19, type: 'pergola' }
+    ];
+    cornerTerraces.forEach(t => {
+      // Perimeter Iron Bar Safety Railings on exposed outer edges (Y=8)
+      for (let x = t.x1; x <= t.x2; x++) {
+        for (let z = t.z1; z <= t.z2; z++) {
+          if (inCentral(x, z)) continue;
+          // Keep SW Terrace railing open along the protruding spiral turret wall (Z=8, X=-16..-13) so turret joins cleanly
+          if (t.name === 'SW' && z === 8 && x >= -16 && x <= -13) continue;
+          const outerEdge = (x === t.x1 || x === t.x2 || z === t.z1 || z === t.z2);
+          if (outerEdge) {
+            const isCornerPost = (x === t.x1 || x === t.x2) && (z === t.z1 || z === t.z2);
+            setVox(x, 8, z, isCornerPost ? 'ancient_stone' : 'iron_frame', 7, '1', 'terraces', `${t.name} Terrace Iron Railing`);
+          }
+        }
+      }
+
+      if (t.type === 'farm') {
+        // Raised Fertilized Farm Soil Crop Beds with Ancient Stone Curbs (NW & NE back roofs!)
+        const bx1 = t.x1 + 2, bx2 = t.x2 - 2;
+        const bz1 = t.z1 + 2, bz2 = t.z2 - 2;
+        for (let x = bx1; x <= bx2; x++) {
+          for (let z = bz1; z <= bz2; z++) {
+            if (inCentral(x, z)) continue;
+            const isCurb = (x === bx1 || x === bx2 || z === bz1 || z === bz2);
+            if (isCurb) {
+              setVox(x, 8, z, 'ancient_stone', 7, '1', 'terraces', `${t.name} Rooftop Crop Bed Curb`);
+            } else {
+              setVox(x, 8, z, 'farm_soil', 7, '1', 'terraces', `${t.name} Raised Fertilized Farm Soil Terrace`);
+              if ((x + z) % 2 === 0) setVox(x, 9, z, 'crop_foliage', 7, '1', 'terraces', `${t.name} Rooftop Crops / Herbs`);
+            }
+          }
+        }
+      } else {
+        // Open-Air Miami Palmwood Pergola & Lounge (SW & SE front roofs!)
+        const px1 = t.x1 + 2, px2 = t.x2 - 3;
+        const pz1 = t.z1 + 4, pz2 = t.z2 - 2;
+        // 4 Palmwood Pergola Columns (Y=8..11)
+        [[px1, pz1], [px2, pz1], [px1, pz2], [px2, pz2]].forEach(([cx, cz]) => {
+          fillBox(cx, 8, cz, cx, 11, cz, 'palmwood', 7, '1', 'terraces', `${t.name} Pergola Column`);
+        });
+        // Overhead Slatted Palmwood Pergola Louvers (Y=11)
+        for (let lx = px1; lx <= px2; lx += 2) {
+          fillBox(lx, 11, pz1, lx, 11, pz2, 'palmwood', 7, '1', 'terraces', `${t.name} Palmwood Pergola Beam`);
+        }
+        // Lounge Seating / Dining Table + Luminescent Pendant
+        fillBox(px1 + 2, 8, pz1 + 2, px2 - 2, 8, pz2 - 2, 'artisan_station', 7, '1', 'terraces', `${t.name} Miami Outdoor Lounge / Dining`);
+        setVox(Math.round((px1 + px2) / 2), 11, Math.round((pz1 + pz2) / 2), 'luminescent', 7, '1', 'terraces', `${t.name} Pergola Lantern`);
+      }
+    });
+
+    // =======================================================================
+    // STAGE 8: DOUBLE-THICKNESS WATERTIGHT TROPHY CEILING (Y=12) & ROOF DECK (Y=13),
+    //          RECESSED WATER CHANNEL (Y=13) + TWIN FRONT WATERFALLS,
+    //          SOLID 360° 12x12x8 STAINED GLASS DOME (Y=14..21), & SE GLIDER LAUNCH!
+    // =======================================================================
+    // DOUBLE-THICK ROOF SLAB:
+    //   Layer A (Y=12): 100% SOLID WATERTIGHT TROPHY ROOM CEILING SLAB (seals completely underneath the Y=13 roof water channels!)
+    //   Layer B (Y=13): Upper Roof Deck surface with the recessed 1-block-deep Water Channel carved cleanly inside!
+    const isRoofWaterCell = (x, z) => (
+      // North feeder channel (X=-1..0, Z=-11..-8)
+      (x >= -1 && x <= 0 && z >= -11 && z <= -8) ||
+      // Around-the-dome ring (X=-8/+7, Z=-8..+7; Z=-8, X=-8..+7; Z=+7 split South)
+      (z === -8 && x >= -8 && x <= 7) ||
+      (z === 7 && ((x >= -8 && x <= -4) || (x >= 3 && x <= 7))) ||
+      ((x === -8 || x === 7) && z >= -8 && z <= 7) ||
+      // Twin Front Spillway channels running to South roof edge (Z=7..13)
+      (z >= 7 && z <= 13 && ((x >= -5 && x <= -4) || (x >= 3 && x <= 4)))
+    );
+
+    for (let x = -16; x <= 12; x++) {
+      for (let z = -21; z <= 13; z++) {
+        const onMainRoof = (x >= -13 && x <= 12 && z >= -13 && z <= 12);
+        const onStairRoof = (x >= -6 && x <= 5 && z >= -21 && z <= -13);
+        const onSpiralCap = (x >= -16 && x <= -13 && z >= 4 && z <= 8);
+        const onSpillwayLip = (z === 13 && ((x >= -6 && x <= -3) || (x >= 2 && x <= 5)));
+        if (!onMainRoof && !onStairRoof && !onSpiralCap && !onSpillwayLip) continue;
+
+        // Leave exact 12x12m (9x shrine) skylight well directly beneath the solid dome!
+        if (x >= -6 && x <= 5 && z >= -6 && z <= 5) continue;
+        // Leave North stair climbing cutout open ONLY over the steps (X=-2..+1, Z=-17..-13); solid Roof Arrival at Z=-18!
+        if (x >= -2 && x <= 1 && z >= -17 && z <= -13) continue;
+        // Leave Protruding SW Spiral Turret shaft open (X=-15..-13, Z=5..7) — Step Y=12 at (-13,6) exits straight East onto (-12,6, Y=13)!
+        if (x >= -15 && x <= -13 && z >= 5 && z <= 7) continue;
+
+        const isDomeCollar = ((x === -7 || x === 6) && z >= -7 && z <= 6) || ((z === -7 || z === 6) && x >= -7 && x <= 6);
+        const underWater = isRoofWaterCell(x, z);
+
+        // LOWER SLAB (Y=12): Solid watertight Trophy Room Ceiling (Ancient Stone basin under all water channels, White Limestone elsewhere!)
+        if (!onSpillwayLip) {
+          setVox(x, 12, z, (underWater || isDomeCollar) ? 'ancient_stone' : 'white_limestone', 8, '2', underWater ? 'water' : 'shrine',
+            underWater ? 'Watertight Roof Basin Floor (Y=12 — Seals Trophy Room Ceiling)' : 'Trophy Room Lower Ceiling Slab (Double-Thick Y=12)');
+        } else {
+          // Cantilevered Ancient Stone spillway lip supporting the waterfall exit at Z=13, Y=12
+          setVox(x, 12, z, 'ancient_stone', 8, '2', 'water', 'Cantilevered Waterfall Spillway Basin Floor');
+        }
+
+        // UPPER SLAB (Y=13): Roof Deck Surface (Water fills recessed channels; solid White Limestone/Ancient Stone surrounds & contains water!)
+        if (underWater) {
+          setVox(x, 13, z, 'water', 8, '2', 'water', 'Recessed Roof Waterway Channel (Contained Inside Double-Thick Roof)');
+        } else if (onSpillwayLip) {
+          setVox(x, 13, z, 'ancient_stone', 8, '2', 'water', 'Waterfall Spillway Side Curb');
+        } else {
+          setVox(x, 13, z, isDomeCollar ? 'ancient_stone' : 'white_limestone', 8, '2', 'shrine',
+            isDomeCollar ? '12×12m Dome Support Collar (Y=13)' : 'Level 2 Upper Roof Deck Slab (Double-Thick Y=13)');
+        }
+      }
+    }
+    // Roof Perimeter Iron Safety Railings (Y=14 on top of Y=13 Roof Deck — 100% Left/Right Mirror Symmetry!)
+    for (let x = -13; x <= 12; x++) {
+      // North roof edge (open only at protruding North Stair Tower X=-6..+5)
+      if (x < -6 || x > 5) setVox(x, 14, -13, 'iron_frame', 8, '2', 'shrine', 'Roof North Iron Railing');
+      // South roof edge (open ONLY at twin symmetrical waterfall spillways X=-5..-4 and X=+3..+4!)
+      if (x !== -5 && x !== -4 && x !== 3 && x !== 4) setVox(x, 14, 12, 'iron_frame', 8, '2', 'shrine', 'Roof South Iron Railing');
+    }
+    for (let z = -13; z <= 12; z++) {
+      // West & East roof edges — exact mirror twins! Open ONLY along Z=4..8 (West Spiral Turret / East Glider Launch!)
+      if (z < 4 || z > 8) {
+        setVox(-13, 14, z, 'iron_frame', 8, '2', 'shrine', 'Roof West Iron Railing');
+        setVox( 12, 14, z, 'iron_frame', 8, '2', 'shrine', 'Roof East Iron Railing');
+      }
+    }
+    // Protruding North Stair Arrival Parapet & Roof Stairwell Safety Railings (Y=14; spacious 3m arrival landing Z=-18..-20!)
+    for (let x = -6; x <= 5; x++) setVox(x, 14, -21, 'white_limestone', 8, '2', 'stairs', 'North Stair Tower Parapet');
+    for (let z = -21; z <= -13; z++) {
+      setVox(-6, 14, z, 'white_limestone', 8, '2', 'stairs', 'North Stair Tower Parapet');
+      setVox( 5, 14, z, 'white_limestone', 8, '2', 'stairs', 'North Stair Tower Parapet');
+    }
+    for (let z = -17; z <= -13; z++) {
+      setVox(-3, 14, z, 'iron_frame', 8, '2', 'stairs', 'Roof Stairwell Side Safety Railing');
+      setVox( 2, 14, z, 'iron_frame', 8, '2', 'stairs', 'Roof Stairwell Side Safety Railing');
+    }
+
+    // === SOLID 360° 12x12x7 (9x SHRINE) BALL-CURVED STAINED GLASS DOME (Y=14..20, 7 PURE STAINED GLASS LAYERS!) ===
+    // Diameter D=12 (X=-6..+5, Z=-6..+5, Center cx=-0.5, cz=-0.5, Rx=6.0, Ry=7.30, h=1..7 -> Y=14..20 — old base collar layer removed!)
+    const Rx = 6.0, Ry = 7.30, domeMaxH = 7, cx = -0.5, cz = -0.5;
+    const inSolidDome = (x, z, h) => {
+      if (h < 1 || h > domeMaxH) return false;
+      const t = h / Ry;
+      if (t >= 1) return false;
+      const rLayer = Rx * Math.sqrt(1 - t * t);
+      return Math.hypot(x - cx, z - cz) <= rLayer;
+    };
+    for (let h = 1; h <= domeMaxH; h++) {
+      const y = 13 + h; // h=1 -> Y=14 .. h=7 -> Y=20
+      for (let x = -6; x <= 5; x++) {
+        for (let z = -6; z <= 5; z++) {
+          if (!inSolidDome(x, z, h)) continue;
+          const exposed =
+            !inSolidDome(x + 1, z, h) || !inSolidDome(x - 1, z, h) ||
+            !inSolidDome(x, z + 1, h) || !inSolidDome(x, z - 1, h) ||
+            !inSolidDome(x, z, h + 1);
+          if (!exposed) continue;
+          setVox(x, y, z, 'stained_glass', 8, '2', 'shrine',
+            `Solid 360° 12×12×7 Stained Glass Dome (Layer ${h}/7, Y=${y})`);
+        }
+      }
+    }
+
+    // === SIGNATURE WATER FEATURE: NORTH STAIR SOURCE (Y=14) → RECESSED CHANNEL (Y=13) → TWIN WATERFALLS (Y=12→2) → GRAND POND! ===
+    // 1. Water Dispenser Spring Head positioned cleanly South of North Stair arrival (Y=14)
+    fillBox(-2, 14, -12, 1, 14, -12, 'ancient_stone', 8, '2', 'water', 'Roof Water Dispenser Spring Head (By North Stair)');
+    fillBox(-1, 14, -11, 0, 14, -11, 'luminescent', 8, '2', 'water', 'Water Source Glowing Spout');
+    // Glowing underwater corner accents embedded in the watertight Y=12 basin floor beneath the Y=13 water ring!
+    [[-8,-8],[7,-8],[-8,7],[7,7]].forEach(([wx,wz]) => {
+      setVox(wx, 12, wz, 'luminescent', 8, '2', 'water', 'Watertight Basin Floor Corner Glow');
+    });
+
+    // 2. TWIN SYMMETRICAL FRONT WATERFALL CURTAINS CASCADING FROM Y=13 SPILLWAY STRAIGHT INTO GRAND POND (Y=12 → Y=2)!
+    fillBox(-5, 2, 14, -4, 13, 14, 'water', 8, '2', 'water', 'West Front Facade Waterfall Curtain (Roof → Grand Pond)');
+    fillBox( 3, 2, 14,  4, 13, 14, 'water', 8, '2', 'water', 'East Front Facade Waterfall Curtain (Roof → Grand Pond)');
+
+    // === PRIVATE SW MASTER SPIRAL STAIR ARRIVAL (Y=13) → SYMMETRICAL PALMWOOD ROOF SKY-WALK → MIRRORED EAST GLIDER LAUNCH ===
+    // 1. West Protruding Spiral Turret roof railings (X=-16..-13, Z=4..8; East exit onto Roof Deck stays 100% open!)
+    for (let x = -16; x <= -13; x++) {
+      setVox(x, 14, 4, 'iron_frame', 8, '2', 'master', 'Protruding Spiral Roof Hatch Railing');
+      setVox(x, 14, 8, 'iron_frame', 8, '2', 'master', 'Protruding Spiral Roof Hatch Railing');
+    }
+    for (let z = 5; z <= 7; z++) {
+      setVox(-16, 14, z, 'iron_frame', 8, '2', 'master', 'Protruding Spiral Roof Hatch Railing');
+    }
+
+    // 2. Symmetrical U-shaped Palmwood Roof Sky-Walk connecting West Spiral Exit (-12..-11, Z=6..10) ↔ East Glider Launch (+10..+11, Z=6..10)!
+    for (let z = 5; z <= 10; z++) {
+      setVox(-12, 13, z, 'palmwood', 8, '2', 'glider', 'West Roof Sky-Walk (Spiral Exit → South Walk)');
+      setVox(-11, 13, z, 'palmwood', 8, '2', 'glider', 'West Roof Sky-Walk (Spiral Exit → South Walk)');
+      setVox( 10, 13, z, 'palmwood', 8, '2', 'glider', 'East Roof Sky-Walk (South Walk → Glider Launch)');
+      setVox( 11, 13, z, 'palmwood', 8, '2', 'glider', 'East Roof Sky-Walk (South Walk → Glider Launch)');
+    }
+    for (let x = -12; x <= 11; x++) {
+      const isOverWater = (x >= -5 && x <= -4) || (x >= 3 && x <= 4);
+      setVox(x, isOverWater ? 14 : 13, 10, 'palmwood', 8, '2', 'glider', 'Symmetrical South Roof Sky-Walk (Spiral → Glider Launch)');
+    }
+
+    // 3. GLIDER LAUNCH SPRINGBOARD — Positioned NORTH OF SE ROOM (X=+12..+17, Z=4..8), EXACT MIRROR of West Spiral Turret (X=-16..-13, Z=4..8)!
+    // Double-thick cantilevered structural base (Y=12 Ancient Stone + Y=13 White Limestone/Palmwood Runway)
+    fillBox(12, 12, 4, 15, 12, 8, 'ancient_stone', 8, '2', 'glider', 'Glider Launch Structural Cantilever Underside (Y=12)');
+    fillBox(12, 13, 4, 15, 13, 8, 'white_limestone', 8, '2', 'glider', 'Glider Launch Platform Deck (North of SE Room, Y=13)');
+    // Palmwood Launch Springboard extending cleanly East over the open green notch (X=12..17, Z=5..7)
+    fillBox(12, 13, 5, 17, 13, 7, 'palmwood', 8, '2', 'glider', 'Cantilevered Glider Launch Springboard (North of SE Room)');
+    // Symmetrical Iron Safety Railings matching West Spiral Turret (Z=4 & Z=8, X=12..15; East launch tip open!)
+    for (let x = 12; x <= 15; x++) {
+      setVox(x, 14, 4, 'iron_frame', 8, '2', 'glider', 'Glider Launch North Iron Railing');
+      setVox(x, 14, 8, 'iron_frame', 8, '2', 'glider', 'Glider Launch South Iron Railing');
+    }
+    // Glowing Runway Beacons at springboard launch edge
+    setVox(17, 13, 5, 'luminescent', 8, '2', 'glider', 'Glider Launch Runway Beacon');
+    setVox(17, 13, 7, 'luminescent', 8, '2', 'glider', 'Glider Launch Runway Beacon');
+
+    // ESTATE TREES & MIAMI PALMS framing the Pond & Farms (trunks + full canopies strictly inside 80x80m Altar bounds!)
+    [[-37, 9], [-37, 29], [36, 9], [36, 29], [-21, -21], [20, -21]].forEach(([px, pz]) => {
+      setVox(px, 0, pz, 'farm_soil', 8, 'G', 'farms', 'Estate Tree Planter');
+      for (let py = 1; py <= 6; py++) setVox(px, py, pz, 'palmwood', 8, 'G', 'farms', 'Estate Tree / Palm Trunk');
+      setVox(px, 7, pz, 'crop_foliage', 8, 'G', 'farms', 'Estate Tree Canopy');
+      [[-1,0],[1,0],[0,-1],[0,1],[-2,0],[2,0],[0,-2],[0,2]].forEach(([dx,dz]) => {
+        setVox(px + dx, (Math.abs(dx) === 2 || Math.abs(dz) === 2) ? 6 : 7, pz + dz, 'crop_foliage', 8, 'G', 'farms', 'Estate Foliage');
+      });
+    });
+
+    voxels = Array.from(voxelMap.values());
+  }
+
+  // =========================================================================
+  // 4. THREE.JS SCENE, LIGHTING & INSTANCED VOXEL ENGINE
+  // =========================================================================
+  const canvas = document.getElementById('gl');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fd3f5);
+  scene.fog = new THREE.FogExp2(0x9fd3f5, 0.0038);
+
+  const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.5, 450);
+
+  const hemiLight = new THREE.HemisphereLight(0xdff4ff, 0x4b5563, 0.88);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.38);
+  sunLight.position.set(44, 70, 50);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 190;
+  const sd = 56;
+  sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+  sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const flameLight = new THREE.PointLight(0xff8c2b, 2.4, 28, 1.4);
+  flameLight.position.set(-0.5, 5.2, -0.5);
+  scene.add(flameLight);
+
+  const poolLight = new THREE.PointLight(0x22d3ee, 0.6, 32, 1.5);
+  poolLight.position.set(-0.5, 3, 15);
+  scene.add(poolLight);
+
+  // Compound Ground & 80x80m Level 4+ Altar Boundary Grid
+  const groundGroup = new THREE.Group();
+  scene.add(groundGroup);
+  const groundPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(160, 160),
+    new THREE.MeshStandardMaterial({ color: 0x3b5238, roughness: 0.96 })
+  );
+  groundPlane.rotation.x = -Math.PI / 2;
+  groundPlane.position.y = -0.52;
+  groundPlane.receiveShadow = true;
+  groundGroup.add(groundPlane);
+
+  const compoundGrid = new THREE.GridHelper(80, 20, 0x38bdf8, 0x26415c); // 4m Enshrouded tile grid!
+  compoundGrid.position.set(-0.5, -0.49, -0.5);
+  compoundGrid.material.opacity = 0.44;
+  compoundGrid.material.transparent = true;
+  groundGroup.add(compoundGrid);
+
+  function makeRectOutline(size, y, color) {
+    const h = size / 2;
+    const pts = [
+      new THREE.Vector3(-h - 0.5, y, -h - 0.5), new THREE.Vector3(h - 0.5, y, -h - 0.5),
+      new THREE.Vector3(h - 0.5, y, h - 0.5),   new THREE.Vector3(-h - 0.5, y, h - 0.5),
+      new THREE.Vector3(-h - 0.5, y, -h - 0.5)
+    ];
+    return new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.85 })
+    );
+  }
+  const altarBorder80 = makeRectOutline(80, -0.44, 0xf59e0b);
+  const mansionBorder40 = makeRectOutline(40, -0.42, 0x38bdf8);
+  groundGroup.add(altarBorder80, mansionBorder40);
+
+  // Geometry & Material Cache
+  const boxGeo = new THREE.BoxGeometry(0.996, 0.996, 0.996);
+  const highlightGeo = new THREE.BoxGeometry(1.03, 1.03, 1.03);
+  const threeMaterials = {};
+  Object.keys(MATERIALS).forEach(k => {
+    const info = MATERIALS[k];
+    threeMaterials[k] = new THREE.MeshStandardMaterial({
+      map: createVoxelTexture(k),
+      roughness: info.rough,
+      metalness: info.metal,
+      emissive: new THREE.Color(info.emissive),
+      emissiveIntensity: (k === 'flame_shrine') ? 1.4 : (k === 'luminescent' ? 0.55 : 0.0),
+      transparent: !!info.trans,
+      opacity: info.trans || 1.0,
+      alphaTest: k === 'iron_frame' ? 0.35 : 0.0,
+      side: k === 'iron_frame' ? THREE.DoubleSide : THREE.FrontSide
+    });
+  });
+
+  const ghostMat = new THREE.MeshLambertMaterial({ color: 0x94b8e8, transparent: true, opacity: 0.18, depthWrite: false });
+  const topHighlightMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.55 });
+  const cursorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.07, 1.07, 1.07), new THREE.MeshBasicMaterial({ color: 0xfde047, wireframe: true }));
+  cursorMesh.visible = false;
+  scene.add(cursorMesh);
+
+  const activeGroup = new THREE.Group();
+  const ghostGroup = new THREE.Group();
+  const highlightGroup = new THREE.Group();
+  scene.add(activeGroup, ghostGroup, highlightGroup);
+
+  let raycastMeshes = [];
+  let meshVoxelLookup = new Map();
+
+  // =========================================================================
+  // 5. FILTER STATE & REBUILD
+  // =========================================================================
+  const state = {
+    stage: 8, stageMode: 'cum', ghostOpacity: 0.18,
+    floor: 'all', wing: 'all',
+    maxY: 20, singleY: false, highlightTop: true,
+    isNight: false, showCompound: true
+  };
+
+  function isVoxelActive(v) {
+    if (state.singleY) { if (v.y !== state.maxY) return false; }
+    else { if (v.y > state.maxY) return false; }
+    if (state.floor !== 'all' && v.floor !== state.floor) return false;
+    if (state.wing !== 'all' && v.wing !== state.wing) return false;
+    if (state.stageMode === 'iso') { if (v.stage !== state.stage) return false; }
+    else { if (v.stage > state.stage) return false; }
+    return true;
+  }
+  function isVoxelGhosted(v) {
+    if (state.ghostOpacity <= 0.005) return false;
+    if (v.y > state.maxY) return false;
+    return !isVoxelActive(v);
+  }
+  function clearGroup(grp) { while (grp.children.length) { const m = grp.children.pop(); if (m.dispose) m.dispose(); } }
+
+  const dummy = new THREE.Object3D();
+  function rebuildMeshes() {
+    clearGroup(activeGroup); clearGroup(ghostGroup); clearGroup(highlightGroup);
+    raycastMeshes = []; meshVoxelLookup.clear();
+
+    const buckets = {}, ghostList = [], topList = [], matCounts = {};
+    let activeTotal = 0;
+
+    for (let i = 0; i < voxels.length; i++) {
+      const v = voxels[i];
+      if (isVoxelActive(v)) {
+        if (!buckets[v.mat]) buckets[v.mat] = [];
+        buckets[v.mat].push(v);
+        matCounts[v.mat] = (matCounts[v.mat] || 0) + 1;
+        activeTotal++;
+      } else if (isVoxelGhosted(v)) {
+        ghostList.push(v);
+      }
+    }
+
+    Object.keys(buckets).forEach(matKey => {
+      const list = buckets[matKey];
+      const inst = new THREE.InstancedMesh(boxGeo, threeMaterials[matKey], list.length);
+      inst.castShadow = (matKey !== 'water' && matKey !== 'stained_glass');
+      inst.receiveShadow = true;
+      for (let i = 0; i < list.length; i++) {
+        const v = list[i];
+        dummy.position.set(v.x, v.y, v.z);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+        if (state.highlightTop && v.y === state.maxY && state.maxY < 20) topList.push(v);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      activeGroup.add(inst);
+      raycastMeshes.push(inst);
+      meshVoxelLookup.set(inst.uuid, list);
+    });
+
+    ghostMat.opacity = state.ghostOpacity;
+    if (ghostList.length > 0 && state.ghostOpacity > 0.005) {
+      const gInst = new THREE.InstancedMesh(boxGeo, ghostMat, ghostList.length);
+      for (let i = 0; i < ghostList.length; i++) {
+        dummy.position.set(ghostList[i].x, ghostList[i].y, ghostList[i].z);
+        dummy.updateMatrix();
+        gInst.setMatrixAt(i, dummy.matrix);
+      }
+      gInst.instanceMatrix.needsUpdate = true;
+      ghostGroup.add(gInst);
+    }
+
+    if (topList.length > 0) {
+      const hInst = new THREE.InstancedMesh(highlightGeo, topHighlightMat, topList.length);
+      for (let i = 0; i < topList.length; i++) {
+        dummy.position.set(topList[i].x, topList[i].y, topList[i].z);
+        dummy.updateMatrix();
+        hInst.setMatrixAt(i, dummy.matrix);
+      }
+      hInst.instanceMatrix.needsUpdate = true;
+      highlightGroup.add(hInst);
+    }
+
+    updateShoppingList(matCounts, activeTotal);
+    draw2DBlueprint();
+  }
+
+  // =========================================================================
+  // 6. 2D TOP-DOWN PLAN SLICE
+  // =========================================================================
+  const bpCanvas = document.getElementById('bp2d');
+  const bpCtx = bpCanvas.getContext('2d');
+  let bpSliceY = 8;
+  let bpFullEstate = true; // true = 80x80m full altar estate, false = 42m mansion zoom
+
+  function draw2DBlueprint() {
+    const W = bpCanvas.width, H = bpCanvas.height;
+    bpCtx.fillStyle = '#070d18'; bpCtx.fillRect(0, 0, W, H);
+
+    if (state.maxY < 20 || state.singleY) bpSliceY = state.maxY;
+    else if (state.floor === 'G') bpSliceY = 1;
+    else if (state.floor === '1') bpSliceY = 8;
+    else if (state.floor === '2') bpSliceY = 13;
+    else bpSliceY = bpFullEstate ? 1 : 8;
+
+    const span = bpFullEstate ? 80 : 42;
+    const minC = bpFullEstate ? -40 : -21;
+    const maxC = minC + span - 1;
+    const cell = W / span;
+
+    // Grid lines (8m in 80m mode, 4m in 42m mode)
+    const step = bpFullEstate ? 8 : 4;
+    bpCtx.strokeStyle = 'rgba(148,180,226,0.1)'; bpCtx.lineWidth = 0.6;
+    for (let i = 0; i <= span; i += step) {
+      const p = i * cell;
+      bpCtx.beginPath(); bpCtx.moveTo(p, 0); bpCtx.lineTo(p, H); bpCtx.stroke();
+      bpCtx.beginPath(); bpCtx.moveTo(0, p); bpCtx.lineTo(W, p); bpCtx.stroke();
+    }
+
+    let cnt = 0;
+    for (let i = 0; i < voxels.length; i++) {
+      const v = voxels[i];
+      if (v.y !== bpSliceY) continue;
+      if (v.x < minC || v.x > maxC || v.z < minC || v.z > maxC) continue;
+      const gx = (v.x - minC) * cell, gz = (v.z - minC) * cell;
+      const act = isVoxelActive(v);
+      bpCtx.fillStyle = MATERIALS[v.mat].hex;
+      bpCtx.globalAlpha = act ? 1.0 : 0.22;
+      bpCtx.fillRect(gx + 0.2, gz + 0.2, Math.max(1.2, cell - 0.4), Math.max(1.2, cell - 0.4));
+      if (act) cnt++;
+    }
+    bpCtx.globalAlpha = 1.0;
+
+    // 80x80m Altar Border (in 80m mode)
+    if (bpFullEstate) {
+      bpCtx.strokeStyle = 'rgba(245,158,11,0.55)'; bpCtx.lineWidth = 1.5;
+      bpCtx.strokeRect(1, 1, W - 2, H - 2);
+    }
+    // Dashed Gold 12x12m (9x Shrine) Void/Dome box (X/Z -6..+5)
+    bpCtx.strokeStyle = '#f59e0b'; bpCtx.lineWidth = 1.4; bpCtx.setLineDash([4, 3]);
+    bpCtx.strokeRect((-6 - minC) * cell, (-6 - minC) * cell, 12 * cell, 12 * cell);
+    // Solid Orange 4x4m Shrine center box (X/Z -2..+1)
+    bpCtx.setLineDash([]); bpCtx.strokeStyle = '#f97316'; bpCtx.lineWidth = 1.3;
+    bpCtx.strokeRect((-2 - minC) * cell, (-2 - minC) * cell, 4 * cell, 4 * cell);
+
+    document.getElementById('bp-y-label').textContent = `Y = ${bpSliceY}`;
+    document.getElementById('bp-cnt').textContent = `${cnt} cubes`;
+  }
+
+  bpCanvas.addEventListener('mousemove', (e) => {
+    const rect = bpCanvas.getBoundingClientRect();
+    const span = bpFullEstate ? 80 : 42;
+    const minC = bpFullEstate ? -40 : -21;
+    const vx = Math.floor(((e.clientX - rect.left) / rect.width) * span) + minC;
+    const vz = Math.floor(((e.clientY - rect.top) / rect.height) * span) + minC;
+    const hit = voxelMap.get(keyOf(vx, bpSliceY, vz));
+    if (hit) {
+      updateInspector(hit);
+      cursorMesh.position.set(hit.x, hit.y, hit.z); cursorMesh.visible = true;
+    } else {
+      document.getElementById('ins-xyz').textContent = `[${vx}, ${bpSliceY}, ${vz}] (Open Void / Air)`;
+      cursorMesh.visible = false;
+    }
+  });
+  document.getElementById('btn-bp-zoom').addEventListener('click', (e) => {
+    bpFullEstate = !bpFullEstate;
+    e.currentTarget.textContent = bpFullEstate ? '80m Estate' : '40m Mansion';
+    draw2DBlueprint();
+  });
+
+  // =========================================================================
+  // 7. ORBIT + FREE-FLY (WASD + MOUSE) CAMERA CONTROLLER & RAYCASTER
+  // =========================================================================
+  const camCtrl = {
+    mode: 'orbit', // 'orbit' | 'fly'
+    target: new THREE.Vector3(-0.5, 5, 8),
+    goalTarget: new THREE.Vector3(-0.5, 5, 8),
+    theta: 0.52, phi: 1.08, radius: 84,
+    goalTheta: 0.52, goalPhi: 1.08, goalRadius: 84,
+    // Free-Fly state
+    pos: new THREE.Vector3(-0.5, 4, 34),
+    yaw: 0, pitch: 0,
+    flySpeed: 1.0,
+    keys: new Set(),
+    pointerLocked: false,
+    dragging: false, panning: false, lx: 0, ly: 0, dragMoved: false
+  };
+
+  const flyForward = new THREE.Vector3();
+  const flyRight = new THREE.Vector3();
+  const flyMove = new THREE.Vector3();
+  const eulerYXZ = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  function syncFlyFromCamera() {
+    camCtrl.pos.copy(camera.position);
+    eulerYXZ.setFromQuaternion(camera.quaternion, 'YXZ');
+    camCtrl.yaw = eulerYXZ.y;
+    camCtrl.pitch = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, eulerYXZ.x));
+  }
+
+  function syncOrbitFromCamera() {
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const dist = 24;
+    camCtrl.target.copy(camera.position).addScaledVector(dir, dist);
+    camCtrl.goalTarget.copy(camCtrl.target);
+    const offset = camera.position.clone().sub(camCtrl.target);
+    camCtrl.radius = camCtrl.goalRadius = Math.max(10, offset.length());
+    camCtrl.phi = camCtrl.goalPhi = Math.max(0.06, Math.min(Math.PI * 0.485, Math.acos(Math.max(-1, Math.min(1, offset.y / camCtrl.radius)))));
+    camCtrl.theta = camCtrl.goalTheta = Math.atan2(offset.x, offset.z);
+  }
+
+  function setCameraMode(mode) {
+    if (camCtrl.mode === mode) return;
+    if (mode === 'fly') {
+      syncFlyFromCamera();
+      camCtrl.mode = 'fly';
+    } else {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+      syncOrbitFromCamera();
+      camCtrl.mode = 'orbit';
+    }
+    const isFly = (camCtrl.mode === 'fly');
+    document.getElementById('btn-fly').classList.toggle('active', isFly);
+    document.getElementById('btn-fly').textContent = isFly ? '◎ Exit Fly (F)' : '✈ Free Fly (WASD)';
+    document.getElementById('fly-hud').classList.toggle('visible', isFly);
+    document.getElementById('crosshair').classList.toggle('visible', isFly && camCtrl.pointerLocked);
+  }
+
+  function setCameraPreset(name) {
+    const presets = {
+      iso:    { t: [-0.5, 5, 8],     th: 0.52,  ph: 1.08, r: 84 },
+      pond:   { t: [-0.5, 5, 10],    th: 0.04,  ph: 1.38, r: 52 },
+      front:  { t: [-0.5, 6, 10],    th: 0.14,  ph: 1.22, r: 46 },
+      shrine: { t: [-0.5, 3.5,-0.5], th: 0.62,  ph: 1.18, r: 22 },
+      mezz:   { t: [-0.5, 8.5,-0.5], th: -0.68, ph: 1.06, r: 30 },
+      dome:   { t: [-0.5, 14, -0.5], th: 0.55,  ph: 1.00, r: 34 }
+    };
+    const p = presets[name] || presets.iso;
+    camCtrl.goalTarget.set(p.t[0], p.t[1], p.t[2]);
+    camCtrl.goalTheta = p.th; camCtrl.goalPhi = p.ph; camCtrl.goalRadius = p.r;
+    if (camCtrl.mode === 'fly') {
+      // Instantly place fly camera at this preset looking at its target!
+      camCtrl.pos.set(
+        p.t[0] + p.r * Math.sin(p.ph) * Math.sin(p.th),
+        p.t[1] + p.r * Math.cos(p.ph),
+        p.t[2] + p.r * Math.sin(p.ph) * Math.cos(p.th)
+      );
+      camera.position.copy(camCtrl.pos);
+      camera.lookAt(p.t[0], p.t[1], p.t[2]);
+      syncFlyFromCamera();
+    }
+  }
+
+  document.addEventListener('pointerlockchange', () => {
+    camCtrl.pointerLocked = (document.pointerLockElement === canvas);
+    document.getElementById('crosshair').classList.toggle('visible', camCtrl.mode === 'fly' && camCtrl.pointerLocked);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    const code = e.code;
+    if (code === 'KeyF') {
+      e.preventDefault();
+      setCameraMode(camCtrl.mode === 'fly' ? 'orbit' : 'fly');
+      return;
+    }
+    // Pressing WASD automatically enters Free-Fly if not already in it!
+    if (camCtrl.mode === 'orbit' && (code === 'KeyW' || code === 'KeyA' || code === 'KeyS' || code === 'KeyD')) {
+      setCameraMode('fly');
+    }
+    if (camCtrl.mode === 'fly') {
+      if (['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','Space','ShiftLeft','ShiftRight','ControlLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code)) {
+        if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
+        camCtrl.keys.add(code);
+      }
+    }
+  });
+  window.addEventListener('keyup', (e) => { camCtrl.keys.delete(e.code); });
+  window.addEventListener('blur', () => { camCtrl.keys.clear(); });
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    camCtrl.dragging = true; camCtrl.dragMoved = false;
+    camCtrl.panning = (e.button === 2 || e.shiftKey);
+    camCtrl.lx = e.clientX; camCtrl.ly = e.clientY;
+    if (camCtrl.mode === 'orbit') canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (camCtrl.mode === 'fly') {
+      if (camCtrl.pointerLocked) {
+        camCtrl.yaw   -= e.movementX * 0.0024;
+        camCtrl.pitch  = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, camCtrl.pitch - e.movementY * 0.0024));
+      } else if (camCtrl.dragging) {
+        const dx = e.clientX - camCtrl.lx, dy = e.clientY - camCtrl.ly;
+        if (Math.abs(dx) + Math.abs(dy) > 2) camCtrl.dragMoved = true;
+        camCtrl.lx = e.clientX; camCtrl.ly = e.clientY;
+        camCtrl.yaw   -= dx * 0.0045;
+        camCtrl.pitch  = Math.max(-Math.PI * 0.48, Math.min(Math.PI * 0.48, camCtrl.pitch - dy * 0.0045));
+      } else {
+        pickVoxel(e.clientX, e.clientY);
+      }
+      return;
+    }
+    if (camCtrl.dragging) {
+      const dx = e.clientX - camCtrl.lx, dy = e.clientY - camCtrl.ly;
+      camCtrl.lx = e.clientX; camCtrl.ly = e.clientY;
+      if (camCtrl.panning) {
+        const s = camCtrl.radius * 0.0016;
+        const r = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const u = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+        camCtrl.goalTarget.addScaledVector(r, -dx * s).addScaledVector(u, dy * s);
+      } else {
+        camCtrl.goalTheta -= dx * 0.0065;
+        camCtrl.goalPhi = Math.max(0.05, Math.min(Math.PI * 0.485, camCtrl.goalPhi - dy * 0.0065));
+      }
+    } else {
+      pickVoxel(e.clientX, e.clientY);
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (camCtrl.mode === 'fly' && !camCtrl.dragMoved && e.button === 0 && !camCtrl.pointerLocked && canvas.requestPointerLock) {
+      try { canvas.requestPointerLock(); } catch (_) {}
+    }
+    camCtrl.dragging = false;
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (camCtrl.mode === 'fly') {
+      camCtrl.flySpeed = Math.max(0.3, Math.min(3.5, camCtrl.flySpeed * (e.deltaY < 0 ? 1.15 : 0.87)));
+      document.getElementById('fly-spd').textContent = `${camCtrl.flySpeed.toFixed(1)}×`;
+    } else {
+      camCtrl.goalRadius = Math.max(10, Math.min(165, camCtrl.goalRadius * (1 + e.deltaY * 0.001)));
+    }
+  }, { passive: false });
+
+  const raycaster = new THREE.Raycaster(), mouseNDC = new THREE.Vector2();
+  let lastPick = 0;
+  function pickVoxel(cx, cy) {
+    const now = performance.now(); if (now - lastPick < 30) return; lastPick = now;
+    mouseNDC.x = (cx / window.innerWidth) * 2 - 1; mouseNDC.y = -(cy / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouseNDC, camera);
+    const hits = raycaster.intersectObjects(raycastMeshes, false);
+    if (hits.length && hits[0].instanceId !== undefined) {
+      const list = meshVoxelLookup.get(hits[0].object.uuid);
+      if (list && list[hits[0].instanceId]) {
+        const v = list[hits[0].instanceId];
+        updateInspector(v); cursorMesh.position.set(v.x, v.y, v.z); cursorMesh.visible = true; return;
+      }
+    }
+    cursorMesh.visible = false;
+  }
+
+  function updateInspector(v) {
+    const fl = v.floor === 'G' ? 'Ground (G, 6m)' : (v.floor === '1' ? 'Mezzanine (1, 4m)' : 'Roof + Dome (2)');
+    document.getElementById('ins-xyz').textContent = `[X: ${v.x}, Y: ${v.y}, Z: ${v.z}]`;
+    document.getElementById('ins-mat').textContent = MATERIALS[v.mat].name;
+    document.getElementById('ins-zone').textContent = `${fl} • ${v.wing}`;
+    document.getElementById('ins-stage').textContent = `Stage ${v.stage}: ${STAGES[v.stage - 1].name}`;
+    document.getElementById('ins-note').textContent = v.note || 'Structural voxel';
+  }
+
+  function updateShoppingList(counts, total) {
+    document.getElementById('total-blocks').textContent = `${total.toLocaleString()} cubes`;
+    const listEl = document.getElementById('mat-list'); listEl.innerHTML = '';
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).forEach(([mk, cnt]) => {
+      const row = document.createElement('div'); row.className = 'mat-row';
+      row.innerHTML = `<span class="swatch" style="background:${MATERIALS[mk].hex};"></span>
+        <span class="mat-name">${MATERIALS[mk].name}</span>
+        <span class="mat-cnt">${cnt.toLocaleString()}</span>`;
+      listEl.appendChild(row);
+    });
+  }
+
+  // =========================================================================
+  // 8. LIGHTING & UI WIRING
+  // =========================================================================
+  function applyLighting(night) {
+    state.isNight = night;
+    document.getElementById('btn-day').classList.toggle('active', !night);
+    document.getElementById('btn-night').classList.toggle('active', night);
+    if (night) {
+      scene.background = new THREE.Color(0x091326); scene.fog.color.setHex(0x091326);
+      hemiLight.color.setHex(0x3b6096); hemiLight.groundColor.setHex(0x0f172a); hemiLight.intensity = 0.55;
+      sunLight.color.setHex(0x7aa2f7); sunLight.intensity = 0.45;
+      flameLight.intensity = 4.4; poolLight.intensity = 2.8;
+      threeMaterials.luminescent.emissiveIntensity = 1.65;
+      threeMaterials.stained_glass.emissiveIntensity = 0.72;
+      threeMaterials.flame_shrine.emissiveIntensity = 2.2;
+      threeMaterials.magic_chest.emissiveIntensity = 0.85;
+      threeMaterials.water.emissiveIntensity = 0.55;
+      groundPlane.material.color.setHex(0x13201b);
+    } else {
+      scene.background = new THREE.Color(0x9fd3f5); scene.fog.color.setHex(0x9fd3f5);
+      hemiLight.color.setHex(0xe0f2fe); hemiLight.groundColor.setHex(0x4b5563); hemiLight.intensity = 0.88;
+      sunLight.color.setHex(0xfff7e6); sunLight.intensity = 1.38;
+      flameLight.intensity = 2.2; poolLight.intensity = 0.45;
+      threeMaterials.luminescent.emissiveIntensity = 0.45;
+      threeMaterials.stained_glass.emissiveIntensity = 0.28;
+      threeMaterials.flame_shrine.emissiveIntensity = 1.3;
+      threeMaterials.magic_chest.emissiveIntensity = 0.25;
+      threeMaterials.water.emissiveIntensity = 0.15;
+      groundPlane.material.color.setHex(0x3b5238);
+    }
+  }
+
+  function updateStageBanner() {
+    const s = STAGES[state.stage - 1];
+    document.getElementById('sb-title').textContent = `Stage ${s.id}: ${s.name}`;
+    document.getElementById('sb-floor').textContent = `Level ${s.floor}`;
+    document.getElementById('sb-desc').textContent = s.desc;
+  }
+
+  const stageListEl = document.getElementById('stage-list');
+  STAGES.forEach(s => {
+    const btn = document.createElement('button');
+    btn.className = 'stage-btn' + (s.id === state.stage ? ' active' : '');
+    btn.dataset.stage = s.id;
+    btn.innerHTML = `<span class="stage-num">${s.id}</span>
+      <span class="stage-meta"><div class="stage-name">${s.name}</div><div class="stage-sub">Floor ${s.floor}</div></span>`;
+    btn.addEventListener('click', () => {
+      state.stage = s.id;
+      stageListEl.querySelectorAll('.stage-btn').forEach(b => b.classList.toggle('active', +b.dataset.stage === s.id));
+      updateStageBanner(); rebuildMeshes();
+    });
+    stageListEl.appendChild(btn);
+  });
+
+  document.getElementById('mode-cum').addEventListener('click', () => {
+    state.stageMode = 'cum'; document.getElementById('mode-cum').classList.add('active');
+    document.getElementById('mode-iso').classList.remove('active');
+    document.getElementById('stage-mode-badge').textContent = 'Cumulative'; rebuildMeshes();
+  });
+  document.getElementById('mode-iso').addEventListener('click', () => {
+    state.stageMode = 'iso'; document.getElementById('mode-iso').classList.add('active');
+    document.getElementById('mode-cum').classList.remove('active');
+    document.getElementById('stage-mode-badge').textContent = 'Stage Only'; rebuildMeshes();
+  });
+  document.getElementById('ghost-slider').addEventListener('input', e => {
+    state.ghostOpacity = (+e.target.value) / 100;
+    document.getElementById('ghost-val').textContent = `${e.target.value}%`; rebuildMeshes();
+  });
+  document.getElementById('floor-pills').addEventListener('click', e => {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    state.floor = btn.dataset.floor;
+    document.querySelectorAll('#floor-pills .pill').forEach(p => p.classList.toggle('active', p === btn));
+    if (state.floor === 'G') setCameraPreset('shrine');
+    else if (state.floor === '1') setCameraPreset('mezz');
+    else if (state.floor === '2') setCameraPreset('dome');
+    rebuildMeshes();
+  });
+
+  const ySlider = document.getElementById('y-slider');
+  function setMaxY(y) {
+    state.maxY = Math.max(0, Math.min(20, y)); ySlider.value = state.maxY;
+    document.getElementById('y-val').textContent = state.maxY === 20 && !state.singleY ? 'Y = 20 (Full)' : `Y = ${state.maxY}`;
+    document.getElementById('y-badge').textContent = state.singleY ? `Only Y=${state.maxY}` : `Y = 0..${state.maxY}`;
+    rebuildMeshes();
+  }
+  ySlider.addEventListener('input', e => setMaxY(+e.target.value));
+  document.getElementById('y-down').addEventListener('click', () => setMaxY(state.maxY - 1));
+  document.getElementById('y-up').addEventListener('click', () => setMaxY(state.maxY + 1));
+  document.getElementById('y-mezz').addEventListener('click', () => { state.singleY = false; document.getElementById('chk-single-y').checked = false; setCameraPreset('mezz'); setMaxY(11); });
+  document.getElementById('y-full').addEventListener('click', () => { state.singleY = false; document.getElementById('chk-single-y').checked = false; setMaxY(20); });
+  document.getElementById('chk-highlight-top').addEventListener('change', e => { state.highlightTop = e.target.checked; rebuildMeshes(); });
+  document.getElementById('chk-single-y').addEventListener('change', e => { state.singleY = e.target.checked; setMaxY(state.maxY); });
+
+  document.getElementById('wing-pills').addEventListener('click', e => {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    state.wing = btn.dataset.wing;
+    document.querySelectorAll('#wing-pills .pill').forEach(p => p.classList.toggle('active', p === btn));
+    if (state.wing === 'water' || state.wing === 'farms') setCameraPreset('pond');
+    else if (state.wing === 'glider') setCameraPreset('dome');
+    rebuildMeshes();
+  });
+  document.getElementById('cam-pills').addEventListener('click', e => {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    document.querySelectorAll('#cam-pills .pill').forEach(p => p.classList.toggle('active', p === btn));
+    setCameraPreset(btn.dataset.cam);
+  });
+  document.getElementById('btn-fly').addEventListener('click', () => setCameraMode(camCtrl.mode === 'fly' ? 'orbit' : 'fly'));
+  document.getElementById('btn-day').addEventListener('click', () => applyLighting(false));
+  document.getElementById('btn-night').addEventListener('click', () => applyLighting(true));
+  document.getElementById('btn-compound').addEventListener('click', e => {
+    state.showCompound = !state.showCompound; e.currentTarget.classList.toggle('active', state.showCompound);
+    compoundGrid.visible = altarBorder80.visible = mansionBorder40.visible = state.showCompound;
+  });
+  document.getElementById('btn-toggle-sidebar').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('collapsed'));
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+  buildMasterMansion();
+  applyLighting(false);
+  updateStageBanner();
+  setCameraPreset('iso');
+  rebuildMeshes();
+
+  let t = 0, lastFrame = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, ((now || performance.now()) - lastFrame) / 1000);
+    lastFrame = now || performance.now();
+    t += dt * 1.8;
+
+    if (camCtrl.mode === 'fly') {
+      eulerYXZ.set(camCtrl.pitch, camCtrl.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(eulerYXZ);
+
+      flyForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      flyRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      flyMove.set(0, 0, 0);
+
+      const K = camCtrl.keys;
+      if (K.has('KeyW') || K.has('ArrowUp'))    flyMove.add(flyForward);
+      if (K.has('KeyS') || K.has('ArrowDown'))  flyMove.sub(flyForward);
+      if (K.has('KeyD') || K.has('ArrowRight')) flyMove.add(flyRight);
+      if (K.has('KeyA') || K.has('ArrowLeft'))  flyMove.sub(flyRight);
+      if (K.has('Space') || K.has('KeyE'))      flyMove.y += 1;
+      if (K.has('KeyQ') || K.has('KeyC') || K.has('ControlLeft')) flyMove.y -= 1;
+
+      if (flyMove.lengthSq() > 0) {
+        flyMove.normalize();
+        const boost = (K.has('ShiftLeft') || K.has('ShiftRight')) ? 2.4 : 1.0;
+        camCtrl.pos.addScaledVector(flyMove, 14 * camCtrl.flySpeed * boost * dt);
+        camCtrl.pos.y = Math.max(0.6, camCtrl.pos.y); // stay above ground terrain
+      }
+      camera.position.copy(camCtrl.pos);
+    } else {
+      const k = 0.12;
+      camCtrl.target.lerp(camCtrl.goalTarget, k);
+      camCtrl.theta += (camCtrl.goalTheta - camCtrl.theta) * k;
+      camCtrl.phi += (camCtrl.goalPhi - camCtrl.phi) * k;
+      camCtrl.radius += (camCtrl.goalRadius - camCtrl.radius) * k;
+      camera.position.set(
+        camCtrl.target.x + camCtrl.radius * Math.sin(camCtrl.phi) * Math.sin(camCtrl.theta),
+        camCtrl.target.y + camCtrl.radius * Math.cos(camCtrl.phi),
+        camCtrl.target.z + camCtrl.radius * Math.sin(camCtrl.phi) * Math.cos(camCtrl.theta)
+      );
+      camera.lookAt(camCtrl.target);
+    }
+    flameLight.intensity = (state.isNight ? 4.4 : 2.2) + Math.sin(t * 2.7) * 0.25 + Math.cos(t * 5.1) * 0.15;
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
