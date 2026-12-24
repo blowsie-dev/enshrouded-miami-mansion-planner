@@ -204,6 +204,7 @@
     </div>
     <div class="hdr-actions">
       <button class="btn" id="btn-fly" title="Toggle Free-Fly Camera (Hotkey: F)">✈ Free Fly (WASD)</button>
+      <button class="btn" id="btn-export-dome-vox" style="border-color:rgba(45,212,191,0.5);color:#99f6e4;" title="Download MagicaVoxel .vox (2× real 0.5m Enshrouded scale)">⬇ Export .vox (2×)</button>
       <button class="btn primary" id="btn-all-layers">▦ All Layers Blueprint Sheet</button>
       <a class="btn gold" href="./enshrouded_3d_planner.html">← Back to Miami Mansion Planner</a>
     </div>
@@ -929,6 +930,51 @@
   document.getElementById('chk-iso').addEventListener('change', e => { state.isolateLayer = e.target.checked; renderLayerButtons(); rebuild3D(); });
   document.getElementById('chk-ghost').addEventListener('change', e => { state.showGhost = e.target.checked; rebuild3D(); });
   document.getElementById('chk-shrine').addEventListener('change', e => { state.showShrineRef = e.target.checked; rebuild3D(); drawLayerGrid(grid2d, state.activeLayer, true); });
+
+  // Export current Dome / Half-Dome as MagicaVoxel .vox v150 (2× real 0.5m Enshrouded voxel scale!)
+  document.getElementById('btn-export-dome-vox').addEventListener('click', () => {
+    const scale = 2;
+    const order = ['stained_glass', 'white_limestone', 'ancient_stone', 'luminescent', 'iron_frame'];
+    const matIdx = {}; order.forEach((k, i) => { matIdx[k] = i + 1; });
+    let minX = Infinity, maxX = -Infinity, minH = Infinity, maxH = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const v of domeVoxels) {
+      if (v.x < minX) minX = v.x; if (v.x > maxX) maxX = v.x;
+      if (v.h < minH) minH = v.h; if (v.h > maxH) maxH = v.h;
+      if (v.z < minZ) minZ = v.z; if (v.z > maxZ) maxZ = v.z;
+    }
+    const sizeX = (maxX - minX + 1) * scale, sizeY = (maxZ - minZ + 1) * scale, sizeZ = (maxH - minH + 1) * scale;
+    const total = domeVoxels.length * scale * scale * scale;
+    const xyziContent = 4 + total * 4;
+    const childrenLen = 24 + (12 + xyziContent) + (12 + 1024);
+    const buf = new ArrayBuffer(20 + childrenLen);
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let off = 0;
+    const ws = s => { for (let i = 0; i < s.length; i++) u8[off++] = s.charCodeAt(i); };
+    const wu = n => { dv.setUint32(off, n, true); off += 4; };
+    ws('VOX '); wu(150);
+    ws('MAIN'); wu(0); wu(childrenLen);
+    ws('SIZE'); wu(12); wu(0); wu(sizeX); wu(sizeY); wu(sizeZ);
+    ws('XYZI'); wu(xyziContent); wu(0); wu(total);
+    for (const v of domeVoxels) {
+      const ci = matIdx[v.mat] || 1;
+      const bx = (v.x - minX) * scale, by = (maxZ - v.z) * scale, bz = (v.h - minH) * scale;
+      for (let dx = 0; dx < scale; dx++) for (let dy = 0; dy < scale; dy++) for (let dz = 0; dz < scale; dz++) {
+        u8[off++] = bx + dx; u8[off++] = by + dy; u8[off++] = bz + dz; u8[off++] = ci;
+      }
+    }
+    ws('RGBA'); wu(1024); wu(0);
+    for (let i = 0; i < 256; i++) {
+      if (i < order.length) {
+        const n = parseInt(MATS[order[i]].hex.slice(1), 16);
+        u8[off++] = (n >> 16) & 255; u8[off++] = (n >> 8) & 255; u8[off++] = n & 255; u8[off++] = 255;
+      } else { u8[off++] = 0; u8[off++] = 0; u8[off++] = 0; u8[off++] = 255; }
+    }
+    const fname = `enshrouded_${state.mode}_dome_D${state.diameter}_2x.vox`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
+    a.download = fname; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
 
   // All Layers Blueprint Sheet Modal
   const modal = document.getElementById('modal');
