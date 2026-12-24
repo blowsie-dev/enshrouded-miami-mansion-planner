@@ -281,11 +281,12 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-scroll">
 
-    <!-- Floor Focus (G / 1 / 2) -->
+    <!-- Floor Focus (B / G / 1 / 2) -->
     <div class="section">
-      <div class="sec-title">Vertical Level (G / 1 / 2) <span class="badge">6m + 4m + Dome</span></div>
+      <div class="sec-title">Vertical Level (B / G / 1 / 2) <span class="badge">Basement + 3F</span></div>
       <div class="pill-grid" id="floor-pills">
         <button class="pill active" data-floor="all">All Levels</button>
+        <button class="pill" data-floor="B">B: 3 Basements</button>
         <button class="pill" data-floor="G">G: Shrine + 4 Rooms</button>
         <button class="pill" data-floor="1">1: Trophy Gallery</button>
         <button class="pill" data-floor="2">2: Roof + Dome + Water</button>
@@ -308,10 +309,10 @@
 
     <!-- Y-Layer Slice -->
     <div class="section">
-      <div class="sec-title">Y-Layer Blueprint Slicer <span class="badge" id="y-badge">Y = 0..20</span></div>
+      <div class="sec-title">Y-Layer Blueprint Slicer <span class="badge" id="y-badge">Y = -5..20</span></div>
       <div class="slider-row" style="margin-top:0;">
         <div class="slider-head"><span>Max Visible Height (Y)</span><b id="y-val">Y = 20 (Full)</b></div>
-        <input type="range" id="y-slider" min="0" max="20" value="20" />
+        <input type="range" id="y-slider" min="-5" max="20" value="20" />
       </div>
       <div class="pill-grid cols-4" style="margin-top:6px;">
         <button class="pill" id="y-down">−1 Y</button>
@@ -346,6 +347,7 @@
         <button class="pill" data-wing="farms">Estate Farms (W/E)</button>
         <button class="pill" data-wing="terraces">4 Corner Terraces</button>
         <button class="pill" data-wing="glider">SE Glider Launch</button>
+        <button class="pill" data-wing="basement">B: Dungeon / Cellar / Tunnel</button>
       </div>
     </div>
 
@@ -359,6 +361,7 @@
         <button class="pill" data-cam="shrine">Shrine</button>
         <button class="pill" data-cam="mezz">Gallery</button>
         <button class="pill" data-cam="dome">Roof &amp; Dome</button>
+        <button class="pill" data-cam="basement">Basements</button>
       </div>
     </div>
 
@@ -686,21 +689,16 @@
     }
 
     // RAISED 1-BLOCK STEPPED ANCIENT STONE SHRINE DAIS (4x4m, X=-2..+1, Z=-2..+1, DRY WALK-UP)
-    // Outer low step / trim ring at Y=1 (-3..+2)
+    // Outer low step / trim ring at Y=1 (-3..+2) — pure Ancient Stone (lit by real Astronomy Standing Lamps in-game!)
     for (let x = -3; x <= 2; x++) {
       for (let z = -3; z <= 2; z++) {
         if (x === -3 || x === 2 || z === -3 || z === 2) {
-          const isCorner = (x === -3 || x === 2) && (z === -3 || z === 2);
-          setVox(x, 1, z, isCorner ? 'luminescent' : 'ancient_stone', 1, 'G', 'shrine',
-            isCorner ? 'Shrine Dais Glowing Corner Trim' : 'Shrine Dais Perimeter Border');
+          setVox(x, 1, z, 'ancient_stone', 1, 'G', 'shrine', 'Shrine Dais Perimeter Border');
         }
       }
     }
     // Raised 1-block 4x4m Ancient Stone Dais at Y=2 (X=-2..+1, Z=-2..+1)
     fillBox(-2, 2, -2, 1, 2, 1, 'ancient_stone', 1, 'G', 'shrine', '4×4m Raised Ancient Stone Shrine Dais (1 Shrine Unit)');
-    [[-2,-2],[1,-2],[-2,1],[1,1]].forEach(([cx, cz]) => {
-      setVox(cx, 2, cz, 'luminescent', 1, 'G', 'shrine', 'Flame Altar Dais Accent Light');
-    });
     // Central 2x2 Flame Altar Brazier & Fire Core at Y=3..4
     fillBox(-1, 3, -1, 0, 3, 0, 'ancient_stone', 1, 'G', 'shrine', 'Flame Altar Pedestal');
     fillBox(-1, 4, -1, 0, 4, 0, 'flame_shrine', 1, 'G', 'shrine', 'Level 4+ Flame Altar Fire Core');
@@ -724,9 +722,8 @@
         if (isPath) {
           setVox(x, 0, z, 'ancient_stone', 1, 'G', 'water', 'Central Causeway Foundation Pier');
           const isCurb = (x === -2 || x === 1);
-          const isLamp = isCurb && (z === 15 || z === 22 || z === 29 || z === 36);
-          setVox(x, 1, z, isLamp ? 'luminescent' : (isCurb ? 'white_limestone' : 'palmwood'), 1, 'G', 'water',
-            isLamp ? 'Grand Path Glowing Bollard' : 'Continuing Central Path Down Middle of Pond');
+          setVox(x, 1, z, isCurb ? 'white_limestone' : 'palmwood', 1, 'G', 'water',
+            'Continuing Central Path Down Middle of Pond (Lit by In-Game Blue Floor Lights)');
           continue;
         }
         if (inPondArea(x, z)) {
@@ -738,9 +735,8 @@
             setVox(x, 0, z, 'ancient_stone', 1, 'G', 'water', 'Grand Reflecting Pond Stone Embankment');
             setVox(x, 1, z, 'white_limestone', 1, 'G', 'water', 'Grand Pond Coping & Lakeside Walk');
           } else {
-            const underFall = (z === 13 && ((x >= -5 && x <= -4) || (x >= 3 && x <= 4)));
-            setVox(x, 0, z, underFall ? 'luminescent' : 'ancient_stone', 1, 'G', 'water',
-              underFall ? 'Waterfall Splash Basin Glow' : 'Grand Reflecting Pond Bed');
+            // Blue Luminescent Block used EXCLUSIVELY for the Front Pond Base (glowing turquoise infinity pool floor!)
+            setVox(x, 0, z, 'luminescent', 1, 'G', 'water', 'Front Pond Blue Luminescent Glowing Base (Only Luminescent Blocks in Build!)');
             // Organic Lily Pad & Lotus Clusters floating on the pond (matching estate reference photo!)
             const inLilyCluster =
               (z >= 23 && z <= 27 && ((x >= -15 && x <= -8) || (x >= 7 && x <= 14))) ||
@@ -762,52 +758,133 @@
     });
     fillBox(-6, 0, 39, 5, 0, 39, 'ancient_stone', 1, 'G', 'water', 'South Estate Arrival Gate Apron');
     fillBox(-6, 1, 39, 5, 1, 39, 'white_limestone', 1, 'G', 'water', 'South Estate Arrival Gate Apron');
-    setVox(-6, 2, 39, 'ancient_stone', 1, 'G', 'water', 'Estate Gate Pillar');
-    setVox(-6, 3, 39, 'luminescent', 1, 'G', 'water', 'Estate Gate Lantern');
-    setVox( 5, 2, 39, 'ancient_stone', 1, 'G', 'water', 'Estate Gate Pillar');
-    setVox( 5, 3, 39, 'luminescent', 1, 'G', 'water', 'Estate Gate Lantern');
+    setVox(-6, 2, 39, 'ancient_stone', 1, 'G', 'water', 'Estate Gate Pillar (Flanked by Astronomy Standing Lamp)');
+    setVox( 5, 2, 39, 'ancient_stone', 1, 'G', 'water', 'Estate Gate Pillar (Flanked by Astronomy Standing Lamp)');
 
-    // FLANKING WEST & EAST ESTATE FARM SPACES (100% WITHIN 80x80m FLAME ALTAR: X=-38..-22 & X=+21..+37, Z=12..37)
-    const buildEstateFarm = (side, xStart, xEnd) => {
-      // Lakeside & Mansion-side Palmwood promenade (zero overlap with SW/SE wings!)
-      const isW = (side === 'West');
-      for (let z = 12; z <= 38; z++) {
-        const px1 = isW ? -21 : 20;
-        setVox(px1, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Estate Farm Walkway`);
-        setVox(px1, 1, z, 'palmwood', 1, 'G', 'farms', `${side} Estate Farm Walkway`);
-        if (z >= 20) {
-          const px2 = isW ? -19 : 18;
-          const px3 = isW ? -20 : 19;
-          [px2, px3].forEach(px => {
-            setVox(px, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Lakeside Promenade`);
-            setVox(px, 1, z, 'palmwood', 1, 'G', 'farms', `${side} Lakeside Promenade`);
-          });
-        }
+    // 4 BALANCED SMALL ANCIENT ARC ARCHWAYS + ALTERNATING LIGHTS ALONG SOUTH ENTRANCE CAUSEWAY!
+    [17, 24, 31, 38].forEach((az, i) => {
+      fillBox(-2, 2, az, -2, 5, az, 'ancient_stone', 1, 'G', 'water', `Small Ancient Arc #${i + 1} Left Pillar`);
+      fillBox( 1, 2, az,  1, 5, az, 'ancient_stone', 1, 'G', 'water', `Small Ancient Arc #${i + 1} Right Pillar`);
+      fillBox(-2, 6, az,  1, 6, az, 'ancient_stone', 1, 'G', 'water', `Small Ancient Arc #${i + 1} Arch Lintel`);
+    });
+    [20, 27, 34].forEach(lz => {
+      setVox(-2, 2, lz, 'flame_shrine', 1, 'G', 'water', 'Causeway Alternating Blue Floor Light');
+      setVox( 1, 2, lz, 'flame_shrine', 1, 'G', 'water', 'Causeway Alternating Blue Floor Light');
+    });
+
+    // 360-DEGREE WIDENED 3m PALMWOOD PERIMETER WALKWAY + POOLSIDE PALM TREES + FULL EXTERIOR FARMS!
+    // West & East Widened 3m Palmwood Walkways (X=-23..-21 & X=+20..+22, Z=-24..+38)
+    for (let z = -24; z <= 38; z++) {
+      fillBox(-23, 0, z, -21, 0, z, 'ancient_stone', 1, 'G', 'farms', 'West Widened 360° Perimeter Walkway Base');
+      fillBox(-23, 1, z, -21, 1, z, 'palmwood',      1, 'G', 'farms', 'West Widened 360° Palmwood Perimeter Walkway');
+      fillBox( 20, 0, z,  22, 0, z, 'ancient_stone', 1, 'G', 'farms', 'East Widened 360° Perimeter Walkway Base');
+      fillBox( 20, 1, z,  22, 1, z, 'palmwood',      1, 'G', 'farms', 'East Widened 360° Palmwood Perimeter Walkway');
+      // Lakeside aprons between pond embankment & walkway (Z=20..38)
+      if (z >= 20) {
+        fillBox(-20, 0, z, -19, 0, z, 'ancient_stone', 1, 'G', 'farms', 'West Poolside Palm Deck Base');
+        fillBox(-20, 1, z, -19, 1, z, 'palmwood',      1, 'G', 'farms', 'West Poolside Palm Deck');
+        fillBox( 18, 0, z,  19, 0, z, 'ancient_stone', 1, 'G', 'farms', 'East Poolside Palm Deck Base');
+        fillBox( 18, 1, z,  19, 1, z, 'palmwood',      1, 'G', 'farms', 'East Poolside Palm Deck');
       }
-      // 3 Large Rectangular Fertilized Farm Soil Plots separated by stone walkways & irrigation rills!
-      const plotZRanges = [[12, 19], [21, 28], [30, 37]];
+    }
+    // North Back 3m Palmwood Walkway wrapping behind North Stair Bay (Z=-24..-22, X=-23..+22)
+    fillBox(-23, 0, -24, 22, 0, -22, 'ancient_stone', 1, 'G', 'farms', 'North Back 360° Perimeter Walkway Base');
+    fillBox(-23, 1, -24, 22, 1, -22, 'palmwood',      1, 'G', 'farms', 'North Back 360° Palmwood Perimeter Walkway');
+    // Side Courtyard Palmwood Decks filling mansion notches (skipping SW Spiral Turret X=-16..-12, Z=4..7!)
+    for (let z = -8; z <= 7; z++) {
+      for (let x = -20; x <= -13; x++) {
+        if (x >= -16 && x <= -12 && z >= 4 && z <= 7) continue;
+        setVox(x, 0, z, 'ancient_stone', 1, 'G', 'farms', 'West Courtyard Deck Base');
+        setVox(x, 1, z, 'palmwood',      1, 'G', 'farms', 'West Courtyard Palmwood Deck');
+      }
+      fillBox(12, 0, z, 19, 0, z, 'ancient_stone', 1, 'G', 'farms', 'East Courtyard Deck Base');
+      fillBox(12, 1, z, 19, 1, z, 'palmwood',      1, 'G', 'farms', 'East Courtyard Palmwood Deck');
+    }
+
+    // 10 POOLSIDE PALM TREES ALONG FAR OUTER SIDES OF BOTH FRONT POOLS (Date & Yucca Palms!)
+    [-19, 18].forEach((px, si) => {
+      [22, 26, 30, 34, 37].forEach((pz, pi) => {
+        setVox(px, 1, pz, 'farm_soil', 1, 'G', 'farms', 'Palm Tree Planter Pocket');
+        const h = (pi % 2 === 0) ? 5 : 4;
+        fillBox(px, 2, pz, px, 1 + h, pz, 'palmwood', 8, 'G', 'farms', 'Poolside Date / Yucca Palm Trunk');
+        setVox(px, 2 + h, pz, 'crop_foliage', 8, 'G', 'farms', 'Poolside Palm Tree Canopy');
+        [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dx, dz]) => {
+          setVox(px + dx, 1 + h, pz + dz, 'crop_foliage', 8, 'G', 'farms', 'Poolside Palm Fronds');
+        });
+      });
+    });
+
+    // BACK-OF-BUILDING MIAMI BARNS & 8 FENCED PET PADDOCKS (1 FOR EACH TAMEABLE FARM ANIMAL SPECIES!)
+    // Zone: X=-20..+19, Z=-37..-25 | Central Tunnel Exit Plaza: X=-3..+2
+    fillBox(-20, 0, -37, 19, 0, -25, 'ancient_stone', 1, 'G', 'pets', 'Back Barn Sanctuary Foundation');
+    fillBox(-3, 1, -37, 2, 1, -25, 'palmwood', 1, 'G', 'pets', 'Back Barn Plaza & Secret Tunnel Exit Avenue');
+    // Flush Back-Path Secret Stair Passage emerging cleanly onto the far North path between the barns (Z=-36..-35 — ZERO surrounding wall!)
+    fillBox(-2, 1, -36, 1, 1, -35, 'ancient_stone', 1, 'G', 'stairs', 'Flush Secret Stair Passage Exit (Far Back Path — Zero Wall!)');
+    const barnSides = [
+      { label: 'West Barn', x0: -20, x1: -4, species: ['Common Goat', 'Frizzy Goat', 'Yak', 'Capybara'] },
+      { label: 'East Barn', x0:   3, x1: 19, species: ['Fae Deer', 'Flightless Redtail', 'Hophare', 'Dune Armadillo'] }
+    ];
+    barnSides.forEach(b => {
+      fillBox(b.x0, 1, -31, b.x1, 1, -25, 'farm_soil',     1, 'G', 'pets', `${b.label} Fenced Paddock Grazing Soil`);
+      fillBox(b.x0, 1, -37, b.x1, 1, -32, 'ancient_stone', 1, 'G', 'pets', `${b.label} Covered Stall Floor`);
+      // Barn Back & Side Shell Walls (White Limestone)
+      fillBox(b.x0, 2, -37, b.x1, 4, -37, 'white_limestone', 1, 'G', 'pets', `${b.label} Back Wall`);
+      fillBox(b.x0, 2, -37, b.x0, 4, -32, 'white_limestone', 1, 'G', 'pets', `${b.label} Outer Wall`);
+      fillBox(b.x1, 2, -37, b.x1, 4, -32, 'white_limestone', 1, 'G', 'pets', `${b.label} Outer Wall`);
+      // Miami Barn Flat Overhanging Roof (Palmwood soffit + White Limestone cornice)
+      fillBox(b.x0, 5, -37, b.x1, 5, -31, 'palmwood',        1, 'G', 'pets', `${b.label} Palmwood Roof Soffit`);
+      fillBox(b.x0, 6, -37, b.x1, 6, -31, 'white_limestone', 1, 'G', 'pets', `${b.label} Shell White Roof Cornice`);
+      // 4 Fenced Species Paddocks per Barn (each 4m wide with divider fences, gate gap, bed & feeder!)
+      b.species.forEach((sp, si) => {
+        const sx0 = b.x0 + si * 4 + (si > 0 ? 1 : 0);
+        const sxMid = Math.min(b.x1 - 1, b.x0 + 2 + si * 4);
+        if (si > 0) {
+          const divX = b.x0 + si * 4;
+          fillBox(divX, 2, -36, divX, 3, -32, 'palmwood',   1, 'G', 'pets', `${b.label} Stall Partition`);
+          fillBox(divX, 2, -31, divX, 2, -25, 'iron_frame', 1, 'G', 'pets', `${sp} Paddock Divider Fence`);
+        }
+        // Front fence along Z=-25 leaving gate gap
+        setVox(sxMid - 1, 2, -25, 'iron_frame', 1, 'G', 'pets', `${sp} Paddock Front Fence`);
+        setVox(sxMid + 1, 2, -25, 'iron_frame', 1, 'G', 'pets', `${sp} Paddock Front Fence`);
+        // Animal Bed inside barn + Species Feeder in grazing pen
+        setVox(sxMid, 2, -35, 'bed_furniture',   3, 'G', 'pets', `${sp} Animal Bed (${b.label})`);
+        setVox(sxMid, 2, -29, 'artisan_station', 3, 'G', 'pets', `${sp} Species Feeder (${b.label})`);
+      });
+      // Outer side paddock fences
+      fillBox(b.x0, 2, -31, b.x0, 2, -25, 'iron_frame', 1, 'G', 'pets', `${b.label} Outer Paddock Fence`);
+      fillBox(b.x1, 2, -31, b.x1, 2, -25, 'iron_frame', 1, 'G', 'pets', `${b.label} Outer Paddock Fence`);
+    });
+
+    // FULL EXTERIOR ESTATE FARMS FILLING ALL REMAINING WEST & EAST SPACE (X=-38..-24 & X=+23..+37, Z=-37..+37)
+    // 6 Large Fertilized Farm Soil Plots per side (12 plots — dry standard crops + 1 dedicated SE flooded Rice/Algae paddy!)
+    const buildEstateFarm = (side, xStart, xEnd) => {
+      const isEast = (side === 'East');
+      const plotZRanges = [[-37, -27], [-25, -15], [-13, -3], [-1, 9], [11, 23], [25, 37]];
       plotZRanges.forEach(([z1, z2], pIdx) => {
         if (pIdx > 0) {
-          fillBox(xStart, 0, z1 - 1, xEnd, 0, z1 - 1, 'ancient_stone', 1, 'G', 'farms', `${side} Farm Walkway`);
-          fillBox(xStart + 1, 0, z1 - 1, xEnd - 1, 0, z1 - 1, 'water', 8, 'G', 'farms', `${side} Farm Irrigation Channel`);
+          fillBox(xStart, 0, z1 - 1, xEnd, 0, z1 - 1, 'ancient_stone', 1, 'G', 'farms', `${side} Farm Stone Access Path`);
         }
+        const isRicePaddy = (isEast && pIdx === 5);
         for (let x = xStart; x <= xEnd; x++) {
           for (let z = z1; z <= z2; z++) {
             const isBorder = (x === xStart || x === xEnd || z === z1 || z === z2);
             if (isBorder) {
-              setVox(x, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Estate Farm Raised Curb`);
+              setVox(x, 0, z, 'ancient_stone', 1, 'G', 'farms', `${side} Estate Farm Curb`);
+              if (isRicePaddy) setVox(x, 1, z, 'ancient_stone', 1, 'G', 'farms', 'Flooded Rice & Algae Paddy Basin Rim');
             } else {
-              setVox(x, 0, z, 'farm_soil', 1, 'G', 'farms', `${side} Estate Fertilized Farm Soil Plot ${pIdx + 1}`);
-              if ((x % 2 === 0) && ((z - z1) % 2 === 1)) {
-                setVox(x, 1, z, 'crop_foliage', 8, 'G', 'farms', `${side} Estate Farm Crop Row (Within 80m Altar)`);
+              setVox(x, 0, z, 'farm_soil', 1, 'G', 'farms', isRicePaddy ? 'Flooded Rice & Algae Paddy Soil' : `${side} Dry Fertilized Farm Soil Plot ${pIdx + 1}`);
+              if (isRicePaddy) {
+                setVox(x, 1, z, ((x + z) % 3 === 0) ? 'crop_foliage' : 'water', 8, 'G', 'farms', 'Flooded Rice & Algae Aquatic Paddy');
+              } else if ((x % 2 === 0) && ((z - z1) % 2 === 1)) {
+                setVox(x, 1, z, 'crop_foliage', 8, 'G', 'farms', `${side} Dry Crop Variety Plot ${pIdx + 1} (Within 80m Altar)`);
               }
             }
           }
         }
       });
     };
-    buildEstateFarm('West', -38, -22);
-    buildEstateFarm('East',  21,  37);
+    buildEstateFarm('West', -38, -24);
+    buildEstateFarm('East',  23,  37);
 
     // =======================================================================
     // STAGE 2: 6m CARVED ANCIENT STONE PILLARS & CORBEL BRACKETS (STEP 3.1)
@@ -847,28 +924,37 @@
 
     // East Arcade Wall (X=+10, Z=-7..+6) — Alchemist, Hunter & Farmer Culinary Stations!
     fillBox(10, 2, -6, 10, 2, -4, 'artisan_station', 3, 'G', 'artisans', 'Alchemist Lab & Alchemy Station');
-    setVox(10, 3, -5, 'luminescent', 3, 'G', 'artisans', 'Alchemist Glowing Reagent Rack');
     setVox(10, 2, -1, 'artisan_station', 3, 'G', 'artisans', 'Hunter Tanning Station & Drying Rack');
     setVox(10, 2,  1, 'artisan_station', 3, 'G', 'artisans', 'Hunter Spindle & Loom');
     setVox(10, 2,  4, 'artisan_station', 3, 'G', 'artisans', 'Farmer Seedbed & Oven');
     setVox(10, 3,  4, 'flame_shrine', 3, 'G', 'artisans', 'Farmer Baking Oven Hearth');
 
-    // North Arcade Flanking Walls (Z=-11, X=-8..-5 and X=+4..+7) — Quick-Drop & Prep Counters
-    fillBox(-8, 2, -11, -6, 2, -11, 'magic_chest', 3, 'G', 'artisans', 'Quick-Drop Magic Chests (Near Shrine)');
+    // Central Secret Floor Tunnel Hatch right in front of Grand North Staircase (Z=-11, X=-2..+1) -> leads under stairs to Back Barns!
+    fillBox(-2, 1, -11, 1, 1, -10, 'ancient_stone', 3, 'G', 'stairs', 'Central Secret Stair Passage Hatch (In Front of Main Stair -> Back Barns!)');
+    // Real Auto-Sorter (Large Quick Stack Station) on the ground at South Main Entrance (X=-1..0, Z=10) — ZERO extra chests outside NW Vault!
+    fillBox(-1, 2, 10, 0, 2, 10, 'artisan_station', 3, 'G', 'artisans', 'Large Quick Stack Station (Auto-Sorter at South Main Entrance)');
     fillBox(5, 2, -11, 7, 2, -11, 'artisan_station', 3, 'G', 'artisans', 'Kitchen Prep Counter & Seed Pantry');
 
-    // B. NW OVERLAPPING CORNER ROOM (X=-20..-9, Z=-20..-9): MAGIC CHEST STORAGE ROOM (48 MAGIC CHESTS!)
-    // 4 neat double-tiered rows of Magic Chests (4 rows × 6 long × 2 tiers = 48 Magic Chests!)
-    [-19, -16, -13, -10].forEach((sx, ri) => {
-      for (let sz = -19; sz <= -12; sz += 1) {
-        if (sz === -15) continue; // center cross-aisle
-        if (ri === 3 && sz >= -13) continue; // clear doorway into Central Artisan Hall
-        setVox(sx, 2, sz, 'magic_chest', 3, 'G', 'storage', 'NW Vault Magic Chest (Lower Tier)');
-        setVox(sx, 3, sz, 'magic_chest', 3, 'G', 'storage', 'NW Vault Magic Chest (Upper Tier)');
-        setVox(sx, 4, sz, 'palmwood', 3, 'G', 'storage', 'Storage Shelving Top');
-      }
+    // B. NW OVERLAPPING CORNER ROOM (X=-20..-9, Z=-20..-9): SINGLE-TIER WALL-WRAP TABLES + SQUARE CENTER ISLAND (NO 2-HIGH STACKING!)
+    // North Wall (Z=-19), West Wall (X=-19), & NE Wall (X=-10, Z=-18..-14) Palmwood Tables (Y=2) + Single-Tier Magic Chests (Y=3)
+    for (let sx = -19; sx <= -11; sx++) {
+      setVox(sx, 2, -19, 'palmwood',    3, 'G', 'storage', 'NW Storage Wall-Wrap Palmwood Table');
+      setVox(sx, 3, -19, 'magic_chest', 3, 'G', 'storage', 'Single-Tier Enormous Magic Chest (North Wall)');
+    }
+    for (let sz = -18; sz <= -11; sz++) {
+      setVox(-19, 2, sz, 'palmwood',    3, 'G', 'storage', 'NW Storage Wall-Wrap Palmwood Table');
+      setVox(-19, 3, sz, 'magic_chest', 3, 'G', 'storage', 'Single-Tier Enormous Magic Chest (West Wall)');
+    }
+    for (let sz = -18; sz <= -14; sz++) {
+      setVox(-10, 2, sz, 'palmwood',    3, 'G', 'storage', 'NW Storage Wall-Wrap Palmwood Table');
+      setVox(-10, 3, sz, 'magic_chest', 3, 'G', 'storage', 'Single-Tier Enormous Magic Chest (East Wall)');
+    }
+    // Square Center Island Table (X=-16..-13, Z=-16..-13) topped with Single-Tier Magic Chests (incl. Pond & Aquarium Fish Chest!)
+    fillBox(-16, 2, -16, -13, 2, -13, 'palmwood', 3, 'G', 'storage', 'NW Storage Square Center Island Table');
+    [[-16,-16], [-14,-16], [-16,-13], [-14,-13], [-13,-15], [-16,-14]].forEach(([cx, cz], ci) => {
+      setVox(cx, 3, cz, 'magic_chest', 3, 'G', 'storage',
+        ci === 0 ? 'Center Island Magic Chest ("Pond & Aquarium Fish" — 260 Fish!)' : 'Center Island Single-Tier Enormous Magic Chest');
     });
-    setVox(-15, 6, -15, 'luminescent', 3, 'G', 'storage', 'Storage Vault Ceiling Luminescent Light');
 
     // C. NE OVERLAPPING CORNER ROOM (X=+8..+19, Z=-20..-9): ARTISANS' QUARTERS — 12 REAL-SCALE ENSHROUDED BEDS!
     // Spaced for real 1.5m×2.0m Enshrouded beds with ≥1.0m NPC walking aisles:
@@ -887,20 +973,22 @@
       if (dir === 'v') setVox(bx, 2, bz + 1, 'bed_furniture', 3, 'G', 'quarters', label);
       else setVox(bx - 1, 2, bz, 'bed_furniture', 3, 'G', 'quarters', label);
     });
-    // Shared hearth & cozy lantern in NE Quarters
-    setVox(13, 2, -13, 'artisan_station', 3, 'G', 'quarters', 'Artisans\' Shared Nightstand / Hearth Table');
-    setVox(14, 6, -15, 'luminescent', 3, 'G', 'quarters', 'Artisans\' Quarters Chandelier Glow');
+    // Decorated NE Artisans' Dorm: Wardrobes, Nightstands & Cozy Break Lounge!
+    fillBox(9, 2, -16, 9, 3, -15, 'palmwood', 3, 'G', 'quarters', 'Artisans\' Large Palmwood Wardrobes');
+    setVox(10, 2, -10, 'artisan_station', 3, 'G', 'quarters', 'Artisans\' Break Lounge Table, Chairs & Firefly Lamp');
+    setVox(18, 2, -18, 'crop_foliage',    3, 'G', 'quarters', 'NE Corner Tropical Palm Planter');
 
-    // D. SW OVERLAPPING CORNER ROOM (X=-20..-9, Z=+8..+19): MASTER BEDROOM (MAX COMFORT) + SECRET SPIRAL STAIR!
-    // King Canopy Bed
-    fillBox(-18, 2, 14, -15, 2, 16, 'bed_furniture', 3, 'G', 'master', 'Max-Comfort King Master Bed');
-    fillBox(-18, 3, 14, -18, 4, 16, 'palmwood', 3, 'G', 'master', 'Master Bed Canopy Headboard');
-    // Luxury Fireplace Hearth (West Wall)
-    fillBox(-19, 2, 10, -19, 5, 12, 'ancient_stone', 3, 'G', 'master', 'Max-Comfort Master Fireplace');
-    setVox(-19, 2, 11, 'flame_shrine', 3, 'G', 'master', 'Master Comfort Hearth Fire');
-    // Lounge Seating, Bath / Rug & Chandelier
-    fillBox(-14, 2, 17, -12, 2, 17, 'artisan_station', 3, 'G', 'master', 'Master Poolside Lounge Sofa');
-    setVox(-15, 6, 14, 'luminescent', 3, 'G', 'master', 'Master Suite Luminescent Cove Light');
+    // D. SW OVERLAPPING CORNER ROOM (X=-20..-9, Z=+8..+19): MAX-COMFORT MASTER SUITE + MARITIME SPA + SECRET SPIRAL STAIR!
+    // Ancient Bed (+9 Comfort) & Palmwood Bedside Tables
+    fillBox(-18, 2, 14, -15, 2, 16, 'bed_furniture', 3, 'G', 'master', 'Max-Comfort Ancient Bed (+9) & Big Fur Rug (+4)');
+    // Real Granite Fireplace + Ancient Temple Floor Brazier (+7 Warmth) on SOLID windowless North Wall (Z=9, clear of West window!)
+    fillBox(-19, 2, 9, -17, 4, 9, 'ancient_stone', 3, 'G', 'master', 'Max-Comfort Granite Fireplace & Brazier (+7) on Solid North Wall');
+    setVox(-18, 2, 9, 'flame_shrine', 3, 'G', 'master', 'Master Comfort Hearth Fire');
+    // Luxury Lounge (Big Elegant Sofa + Small Ancient Table +9 + Ancient Chair +9 + Granite Throne +8)
+    fillBox(-15, 2, 18, -13, 2, 18, 'artisan_station', 3, 'G', 'master', 'Master Lounge (Big Sofa, Ancient Table +9, Chair +9, Granite Throne +8)');
+    // Full Sleek Matching Granite Stone Spa En-Suite Corner (Granite Bathtub, Shower, Sink, Lavatory, Salon Mirror!)
+    fillBox(-11, 2, 16, -10, 2, 18, 'water', 3, 'G', 'master', 'Granite Stone Bathtub & Matching Granite Spa En-Suite (Shower, Sink, Lavatory)');
+    fillBox(-10, 2, 13, -10, 2, 15, 'white_limestone', 3, 'G', 'master', 'Granite Stone Sink, Lavatory & Large Salon Mirror');
 
     // PROTRUDING SECRET SPIRAL STAIRCASE ON NORTH EXTERIOR OF SW MASTER BEDROOM (X=-16..-13, Z=+4..+7, Y=2..12 → Roof Deck Y=13!)
     // Protrudes cleanly into the green notch outside the bedroom North wall (Z=8) — 0% intrusion into Master Bedroom OR SW Pergola Terrace!
@@ -921,9 +1009,11 @@
       const fl = y <= 6 ? 'G' : (y <= 11 ? '1' : '2');
       const st = y <= 6 ? 4 : (y <= 11 ? 6 : 8);
       // Shared North bedroom / South turret wall at Z=8 (X=-16..-13)
-      // Real Enshrouded 2m-wide (4 small blocks) × 3m-tall doorway at X=-15..-14, Y=2..4 (fits Secret Bookshelf Door!)
+      // Real Enshrouded 2m-wide (4 small blocks) × 3m-tall doorways at X=-15..-14:
+      //   Ground (Y=2..4): Master Bedroom Secret Bookshelf Doorway
+      //   Mezzanine (Y=8..10): SW Pergola Terrace Secret Doorway directly into Spiral Staircase!
       for (let x = -16; x <= -13; x++) {
-        if ((x === -15 || x === -14) && y <= 4) continue; // 2m×3m Secret Bookshelf Doorway into 3×3m Spiral Turret!
+        if ((x === -15 || x === -14) && (y <= 4 || (y >= 8 && y <= 10))) continue;
         setVox(x, y, 8, 'white_limestone', st, fl, 'master', 'Master Bedroom / Secret Spiral Shared Wall');
       }
       // Solid East partition wall at X=-12 (Z=4..7, ALL heights Y=2..12) so the secret spiral stair is 100% HIDDEN from the Main Shrine Hall!
@@ -935,16 +1025,20 @@
       }
     }
 
-    // E. SE OVERLAPPING CORNER ROOM (X=+8..+19, Z=+8..+19): PETS' QUARTERS!
+    // E. SE OVERLAPPING CORNER ROOM (X=+8..+19, Z=+8..+19): PETS' QUARTERS + 6m WATERTIGHT AQUARIUM!
+    // Glowing Watertight Aquarium along North Wall (X=13..18, Z=9..10, Y=2..5)
+    fillBox(13, 2, 9, 18, 5, 9, 'water',         3, 'G', 'pets', 'SE Pets\' Room Watertight Aquarium');
+    fillBox(13, 2, 10, 18, 5, 10, 'stained_glass', 3, 'G', 'pets', 'Aquarium Water Barrier Wall (Clear View)');
+    setVox(14, 2, 9, 'crop_foliage', 3, 'G', 'pets', 'Aquarium Reef Plants');
+    setVox(17, 2, 9, 'crop_foliage', 3, 'G', 'pets', 'Aquarium Reef Plants');
     // Indoor-outdoor Fertilized Soil & Hay sanctuary strip + cozy Pet Beds & Feed Troughs
     fillBox(14, 1, 14, 18, 1, 18, 'farm_soil', 3, 'G', 'pets', 'Pets\' Indoor-Outdoor Garden Floor');
     setVox(17, 2, 17, 'crop_foliage', 3, 'G', 'pets', 'Pet Sanctuary Shrubbery');
-    // 6 Cozy Pet Beds / Cushions (wolves, dogs, cats, goats, yaks)
-    [[10, 14], [10, 16], [10, 18], [12, 18], [15, 11], [17, 11]].forEach(([px, pz], i) => {
+    // 6 Cozy Pet Beds / Cushions (wolves, dogs, cats)
+    [[10, 14], [10, 16], [10, 18], [12, 18], [15, 13], [17, 13]].forEach(([px, pz], i) => {
       setVox(px, 2, pz, 'bed_furniture', 3, 'G', 'pets', `Pet Bed #${i + 1} (SE Pets' Quarters)`);
     });
-    fillBox(12, 2, 12, 14, 2, 12, 'artisan_station', 3, 'G', 'pets', 'Pet Feed Troughs & Water Bowl');
-    setVox(14, 6, 14, 'luminescent', 3, 'G', 'pets', 'Pets\' Quarters Warm Glow Light');
+    fillBox(12, 2, 12, 13, 2, 12, 'artisan_station', 3, 'G', 'pets', 'Pet Feed Troughs & Water Bowl');
 
     // =======================================================================
     // STAGE 4: 6m GROUND EXTERIOR WALLS (ZERO GLASS) + PROTRUDING NORTH SPLIT T-STAIR
@@ -1062,9 +1156,8 @@
       [[i, -7], [i, 6], [-7, i], [6, i]].forEach(([rx, rz]) => {
         const isCorner = (rx === -7 || rx === 6) && (rz === -7 || rz === 6);
         if (isCorner) {
-          // 4 Atrium structural columns continue through Floor 1 (Y=8..11) to support the Roof Dome!
-          fillBox(rx, 8, rz, rx, 11, rz, 'ancient_stone', 5, '1', 'shrine', 'Atrium Corner Column (Supports 12×12m Roof Dome)');
-          setVox(rx, 11, rz, 'luminescent', 5, '1', 'shrine', 'Mezzanine Atrium Spotlight');
+          // 4 Atrium structural columns continue through Floor 1 (Y=8..11) to support the Roof Dome (pure Ancient Stone!)
+          fillBox(rx, 8, rz, rx, 11, rz, 'ancient_stone', 5, '1', 'shrine', 'Atrium Corner Column (Supports Roof Dome)');
         } else {
           setVox(rx, 8, rz, 'iron_frame', 5, '1', 'gallery', 'Atrium Overlook Iron Bar Railing (Step 3.3)');
         }
@@ -1088,10 +1181,9 @@
 
         const wing = inNStairBay(x, z) ? 'stairs' : 'gallery';
         for (let y = 8; y <= 11; y++) {
-          // 4 Wide Terrace Doors out onto the 4 Corner Roof Terraces (NW, NE, SW, SE)!
+          // 4 Wide Symmetrical Terrace Doors out onto all 4 Corner Roof Terraces (NW, NE, SW, SE) — mirrored on North (Z=-12) & South (Z=+11) walls, clear of all railings, planters & pergolas!
           const isTerraceDoor = (y <= 10) && (
-            ((x === -12 || x === 11) && (z >= -10 && z <= -9)) ||
-            (z === 11 && ((x >= -10 && x <= -9) || (x >= 8 && x <= 9)))
+            ((z === -12 || z === 11) && ((x >= -11 && x <= -10) || (x >= 9 && x <= 10)))
           );
           if (isTerraceDoor) continue;
 
@@ -1110,31 +1202,24 @@
       }
     }
 
-    // STEP 3.3 FOSSIL & TROPHY GALLERY EXHIBITS AROUND ALL 4 SIDES OF THE 12x12m VOID!
-    // Ancient Stone Display Pedestals (Fossils & Relics) lining the 6m Exhibition Promenade
+    // STEP 3.3 EMPTY COLLECTIBLE SHOWCASES & DISPLAY HOLDERS ONLY (ZERO PRE-PLACED FOSSILS OR TROPHIES!)
+    // Empty Fossil, Meteorite & Hollow Halls Display Showcases ready for items you collect as you progress
     const pedestals = [
-      // South Promenade
+      // South Promenade (Empty Hollow Halls Showcases)
       [-6, 8], [-3, 8], [2, 8], [5, 8],
-      // North Promenade
+      // North Promenade (Empty Large Fossil Showcases)
       [-6, -9], [5, -9],
-      // West Promenade (symmetrical around Z = -0.5)
+      // West Promenade (Empty Fossil & Meteorite Showcases)
       [-9, -5], [-9, -2], [-9, 1], [-9, 4],
-      // East Promenade (symmetrical around Z = -0.5)
+      // East Promenade (Empty Fossil & Meteorite Showcases)
       [8, -5], [8, -2], [8, 1], [8, 4]
     ];
     pedestals.forEach(([px, pz], i) => {
-      setVox(px, 8, pz, 'ancient_stone', 6, '1', 'gallery', `Ancient Stone Fossil & Relic Pedestal #${i + 1}`);
-      setVox(px, 9, pz, 'artisan_station', 6, '1', 'gallery', 'Mounted Fossil / Relic Exhibit');
+      setVox(px, 8, pz, 'ancient_stone', 6, '1', 'gallery', `Empty Collectible Display Case / Holder #${i + 1} (Zero Pre-Placed Fossils)`);
     });
-    // Armor Display Mannequins, Weapon Racks & Mounted Boss Trophies along outer walls (Step 3.3!)
+    // Empty Armor Mannequins & Empty Weapon/Shield Racks along outer walls (blank walls left open for earned Boss Trophies!)
     [[-11, -3], [-11, 2], [10, -3], [10, 2]].forEach(([mx, mz]) => {
-      setVox(mx, 8, mz, 'ancient_stone', 6, '1', 'gallery', 'Armor Mannequin / Weapon Rack Base');
-      setVox(mx, 9, mz, 'artisan_station', 6, '1', 'gallery', 'Armor Display Mannequin / Weapon Rack');
-    });
-    // Mounted Boss Heads (Fell Wyvern, Vukah) high on gallery walls (Y=10) + Luminescent Gallery Spotlights (Y=11)
-    [[-11, -6], [-11, 5], [10, -6], [10, 5], [-8, -11], [7, -11]].forEach(([tx, tz]) => {
-      setVox(tx, 10, tz, 'artisan_station', 6, '1', 'gallery', 'Mounted Boss Trophy Plaque (Wyvern / Vukah)');
-      setVox(tx, 11, tz, 'luminescent', 6, '1', 'gallery', 'Trophy Gallery Ceiling Spotlight');
+      setVox(mx, 8, mz, 'ancient_stone', 6, '1', 'gallery', 'Empty Armor Mannequin / Weapon Rack Holder');
     });
 
     // PROTRUDING NORTH STAIR CONTINUATION: FLOOR 1 BRIDGE (Z=-12, Y=7) → DOUBLE-THICK ROOF DECK (Z=-18, Y=13)
@@ -1185,9 +1270,10 @@
       }
 
       if (t.type === 'farm') {
-        // Raised Fertilized Farm Soil Crop Beds with Ancient Stone Curbs (NW & NE back roofs!)
-        const bx1 = t.x1 + 2, bx2 = t.x2 - 2;
-        const bz1 = t.z1 + 2, bz2 = t.z2 - 2;
+        // Raised Fertilized Farm Soil Crop Beds with Ancient Stone Curbs (NW & NE back roofs — mirrored & clear of North terrace doors!)
+        const bx1 = t.name === 'NW' ? -18 : 11;
+        const bx2 = t.name === 'NW' ? -12 : 17;
+        const bz1 = -18, bz2 = -13;
         for (let x = bx1; x <= bx2; x++) {
           for (let z = bz1; z <= bz2; z++) {
             if (inCentral(x, z)) continue;
@@ -1201,9 +1287,10 @@
           }
         }
       } else {
-        // Open-Air Miami Palmwood Pergola & Lounge (SW & SE front roofs!)
-        const px1 = t.x1 + 2, px2 = t.x2 - 3;
-        const pz1 = t.z1 + 4, pz2 = t.z2 - 2;
+        // Open-Air Miami Palmwood Pergola & Lounge (SW & SE front roofs — exact mirror & 100% clear of South terrace doors!)
+        const px1 = t.name === 'SW' ? -18 : 11;
+        const px2 = t.name === 'SW' ? -12 : 17;
+        const pz1 = 13, pz2 = 17;
         // 4 Palmwood Pergola Columns (Y=8..11)
         [[px1, pz1], [px2, pz1], [px1, pz2], [px2, pz2]].forEach(([cx, cz]) => {
           fillBox(cx, 8, cz, cx, 11, cz, 'palmwood', 7, '1', 'terraces', `${t.name} Pergola Column`);
@@ -1212,9 +1299,8 @@
         for (let lx = px1; lx <= px2; lx += 2) {
           fillBox(lx, 11, pz1, lx, 11, pz2, 'palmwood', 7, '1', 'terraces', `${t.name} Palmwood Pergola Beam`);
         }
-        // Lounge Seating / Dining Table + Luminescent Pendant
-        fillBox(px1 + 2, 8, pz1 + 2, px2 - 2, 8, pz2 - 2, 'artisan_station', 7, '1', 'terraces', `${t.name} Miami Outdoor Lounge / Dining`);
-        setVox(Math.round((px1 + px2) / 2), 11, Math.round((pz1 + pz2) / 2), 'luminescent', 7, '1', 'terraces', `${t.name} Pergola Lantern`);
+        // Miami Outdoor Dining / Bamboo Bar & Sun-Lounger Lounge (lit by real Astronomy Ceiling & Orange Floor Lamps!)
+        fillBox(px1 + 2, 8, pz1 + 2, px2 - 2, 8, pz2 - 2, 'artisan_station', 7, '1', 'terraces', `${t.name} Miami Outdoor Lounge / Dining / Bar`);
       }
     });
 
@@ -1237,6 +1323,17 @@
       (z >= 7 && z <= 13 && ((x >= -5 && x <= -4) || (x >= 3 && x <= 4)))
     );
 
+    // Dome geometry helper hoisted so double-thick roof slab fills the 4 circular corner spandrels (0 gaps!)
+    // Diameter D=12 (X=-6..+5, Z=-6..+5, Center cx=-0.5, cz=-0.5, Rx=6.0, Ry=7.30, h=1..7 -> Y=14..20)
+    const Rx = 6.0, Ry = 7.30, domeMaxH = 7, cx = -0.5, cz = -0.5;
+    const inSolidDome = (x, z, h) => {
+      if (h < 1 || h > domeMaxH) return false;
+      const t = h / Ry;
+      if (t >= 1) return false;
+      const rLayer = Rx * Math.sqrt(1 - t * t);
+      return Math.hypot(x - cx, z - cz) <= rLayer;
+    };
+
     for (let x = -16; x <= 12; x++) {
       for (let z = -21; z <= 13; z++) {
         const onMainRoof = (x >= -13 && x <= 12 && z >= -13 && z <= 12);
@@ -1245,20 +1342,23 @@
         const onSpillwayLip = (z === 13 && ((x >= -6 && x <= -3) || (x >= 2 && x <= 5)));
         if (!onMainRoof && !onStairRoof && !onSpiralCap && !onSpillwayLip) continue;
 
-        // Leave exact 12x12m (9x shrine) skylight well directly beneath the solid dome!
-        if (x >= -6 && x <= 5 && z >= -6 && z <= 5) continue;
+        // Leave circular skylight well directly beneath the solid dome — FILL the 4 corner spandrels outside Layer 1!
+        const inSquareWell = (x >= -6 && x <= 5 && z >= -6 && z <= 5);
+        if (inSquareWell && inSolidDome(x, z, 1)) continue;
         // Leave North stair climbing cutout open ONLY over the steps (X=-2..+1, Z=-17..-13); solid Roof Arrival at Z=-18!
         if (x >= -2 && x <= 1 && z >= -17 && z <= -13) continue;
         // Leave Protruding SW Spiral Turret shaft open (X=-15..-13, Z=5..7) — Step Y=12 at (-13,6) exits straight East onto (-12,6, Y=13)!
         if (x >= -15 && x <= -13 && z >= 5 && z <= 7) continue;
 
-        const isDomeCollar = ((x === -7 || x === 6) && z >= -7 && z <= 6) || ((z === -7 || z === 6) && x >= -7 && x <= 6);
+        const isDomeSpandrel = inSquareWell && !inSolidDome(x, z, 1);
+        const isDomeCollar = isDomeSpandrel || ((x === -7 || x === 6) && z >= -7 && z <= 6) || ((z === -7 || z === 6) && x >= -7 && x <= 6);
         const underWater = isRoofWaterCell(x, z);
 
-        // LOWER SLAB (Y=12): Solid watertight Trophy Room Ceiling (Ancient Stone basin under all water channels, White Limestone elsewhere!)
+        // LOWER SLAB (Y=12): Solid watertight Trophy Room Ceiling (Ancient Stone basin under all water channels & dome collar/spandrels!)
         if (!onSpillwayLip) {
           setVox(x, 12, z, (underWater || isDomeCollar) ? 'ancient_stone' : 'white_limestone', 8, '2', underWater ? 'water' : 'shrine',
-            underWater ? 'Watertight Roof Basin Floor (Y=12 — Seals Trophy Room Ceiling)' : 'Trophy Room Lower Ceiling Slab (Double-Thick Y=12)');
+            isDomeSpandrel ? 'Dome Corner Spandrel Collar (Y=12 — Seals Circular Dome Base)' :
+            (underWater ? 'Watertight Roof Basin Floor (Y=12 — Seals Trophy Room Ceiling)' : 'Trophy Room Lower Ceiling Slab (Double-Thick Y=12)'));
         } else {
           // Cantilevered Ancient Stone spillway lip supporting the waterfall exit at Z=13, Y=12
           setVox(x, 12, z, 'ancient_stone', 8, '2', 'water', 'Cantilevered Waterfall Spillway Basin Floor');
@@ -1271,7 +1371,8 @@
           setVox(x, 13, z, 'ancient_stone', 8, '2', 'water', 'Waterfall Spillway Side Curb');
         } else {
           setVox(x, 13, z, isDomeCollar ? 'ancient_stone' : 'white_limestone', 8, '2', 'shrine',
-            isDomeCollar ? '12×12m Dome Support Collar (Y=13)' : 'Level 2 Upper Roof Deck Slab (Double-Thick Y=13)');
+            isDomeSpandrel ? 'Dome Corner Spandrel Collar (Y=13 — Seals Circular Dome Base)' :
+            (isDomeCollar ? '12×12m Dome Support Collar (Y=13)' : 'Level 2 Upper Roof Deck Slab (Double-Thick Y=13)'));
         }
       }
     }
@@ -1279,15 +1380,13 @@
     for (let x = -13; x <= 12; x++) {
       // North roof edge (open only at protruding North Stair Tower X=-6..+5)
       if (x < -6 || x > 5) setVox(x, 14, -13, 'iron_frame', 8, '2', 'shrine', 'Roof North Iron Railing');
-      // South roof edge (open ONLY at twin symmetrical waterfall spillways X=-5..-4 and X=+3..+4!)
-      if (x !== -5 && x !== -4 && x !== 3 && x !== 4) setVox(x, 14, 12, 'iron_frame', 8, '2', 'shrine', 'Roof South Iron Railing');
+      // South roof edge (open ONLY at twin waterfall spillways X=-5..-4, +3..+4 AND subtle front glider launch X=-2..+1!)
+      if (x !== -5 && x !== -4 && x !== 3 && x !== 4 && (x < -2 || x > 1)) setVox(x, 14, 12, 'iron_frame', 8, '2', 'shrine', 'Roof South Iron Railing');
     }
     for (let z = -13; z <= 12; z++) {
-      // West & East roof edges — exact mirror twins! Open ONLY along Z=4..8 (West Spiral Turret / East Glider Launch!)
-      if (z < 4 || z > 8) {
-        setVox(-13, 14, z, 'iron_frame', 8, '2', 'shrine', 'Roof West Iron Railing');
-        setVox( 12, 14, z, 'iron_frame', 8, '2', 'shrine', 'Roof East Iron Railing');
-      }
+      // West roof edge open at Z=4..8 for Spiral Turret; East roof edge continuous sleek railing!
+      if (z < 4 || z > 8) setVox(-13, 14, z, 'iron_frame', 8, '2', 'shrine', 'Roof West Iron Railing');
+      setVox(12, 14, z, 'iron_frame', 8, '2', 'shrine', 'Roof East Iron Railing');
     }
     // Protruding North Stair Arrival Parapet & Roof Stairwell Safety Railings (Y=14; spacious 3m arrival landing Z=-18..-20!)
     for (let x = -6; x <= 5; x++) setVox(x, 14, -21, 'white_limestone', 8, '2', 'stairs', 'North Stair Tower Parapet');
@@ -1301,15 +1400,7 @@
     }
 
     // === SOLID 360° 12x12x7 (9x SHRINE) BALL-CURVED STAINED GLASS DOME (Y=14..20, 7 PURE STAINED GLASS LAYERS!) ===
-    // Diameter D=12 (X=-6..+5, Z=-6..+5, Center cx=-0.5, cz=-0.5, Rx=6.0, Ry=7.30, h=1..7 -> Y=14..20 — old base collar layer removed!)
-    const Rx = 6.0, Ry = 7.30, domeMaxH = 7, cx = -0.5, cz = -0.5;
-    const inSolidDome = (x, z, h) => {
-      if (h < 1 || h > domeMaxH) return false;
-      const t = h / Ry;
-      if (t >= 1) return false;
-      const rLayer = Rx * Math.sqrt(1 - t * t);
-      return Math.hypot(x - cx, z - cz) <= rLayer;
-    };
+    // Uses hoisted Rx=6.0, Ry=7.30, domeMaxH=7, cx=-0.5, cz=-0.5, inSolidDome(x, z, h) above!
     for (let h = 1; h <= domeMaxH; h++) {
       const y = 13 + h; // h=1 -> Y=14 .. h=7 -> Y=20
       for (let x = -6; x <= 5; x++) {
@@ -1327,13 +1418,8 @@
     }
 
     // === SIGNATURE WATER FEATURE: NORTH STAIR SOURCE (Y=14) → RECESSED CHANNEL (Y=13) → TWIN WATERFALLS (Y=12→2) → GRAND POND! ===
-    // 1. Water Dispenser Spring Head positioned cleanly South of North Stair arrival (Y=14)
+    // 1. Water Dispenser Spring Head positioned cleanly South of North Stair arrival (Y=14, pure Ancient Stone + real Lamps!)
     fillBox(-2, 14, -12, 1, 14, -12, 'ancient_stone', 8, '2', 'water', 'Roof Water Dispenser Spring Head (By North Stair)');
-    fillBox(-1, 14, -11, 0, 14, -11, 'luminescent', 8, '2', 'water', 'Water Source Glowing Spout');
-    // Glowing underwater corner accents embedded in the watertight Y=12 basin floor beneath the Y=13 water ring!
-    [[-8,-8],[7,-8],[-8,7],[7,7]].forEach(([wx,wz]) => {
-      setVox(wx, 12, wz, 'luminescent', 8, '2', 'water', 'Watertight Basin Floor Corner Glow');
-    });
 
     // 2. TWIN SYMMETRICAL FRONT WATERFALL CURTAINS CASCADING FROM Y=13 SPILLWAY STRAIGHT INTO GRAND POND (Y=12 → Y=2)!
     fillBox(-5, 2, 14, -4, 13, 14, 'water', 8, '2', 'water', 'West Front Facade Waterfall Curtain (Roof → Grand Pond)');
@@ -1361,20 +1447,14 @@
       setVox(x, isOverWater ? 14 : 13, 10, 'palmwood', 8, '2', 'glider', 'Symmetrical South Roof Sky-Walk (Spiral → Glider Launch)');
     }
 
-    // 3. GLIDER LAUNCH SPRINGBOARD — Positioned NORTH OF SE ROOM (X=+12..+17, Z=4..8), EXACT MIRROR of West Spiral Turret (X=-16..-13, Z=4..8)!
-    // Double-thick cantilevered structural base (Y=12 Ancient Stone + Y=13 White Limestone/Palmwood Runway)
-    fillBox(12, 12, 4, 15, 12, 8, 'ancient_stone', 8, '2', 'glider', 'Glider Launch Structural Cantilever Underside (Y=12)');
-    fillBox(12, 13, 4, 15, 13, 8, 'white_limestone', 8, '2', 'glider', 'Glider Launch Platform Deck (North of SE Room, Y=13)');
-    // Palmwood Launch Springboard extending cleanly East over the open green notch (X=12..17, Z=5..7)
-    fillBox(12, 13, 5, 17, 13, 7, 'palmwood', 8, '2', 'glider', 'Cantilevered Glider Launch Springboard (North of SE Room)');
-    // Symmetrical Iron Safety Railings matching West Spiral Turret (Z=4 & Z=8, X=12..15; East launch tip open!)
-    for (let x = 12; x <= 15; x++) {
-      setVox(x, 14, 4, 'iron_frame', 8, '2', 'glider', 'Glider Launch North Iron Railing');
-      setVox(x, 14, 8, 'iron_frame', 8, '2', 'glider', 'Glider Launch South Iron Railing');
-    }
-    // Glowing Runway Beacons at springboard launch edge
-    setVox(17, 13, 5, 'luminescent', 8, '2', 'glider', 'Glider Launch Runway Beacon');
-    setVox(17, 13, 7, 'luminescent', 8, '2', 'glider', 'Glider Launch Runway Beacon');
+    // 3. SUBTLE FRONT-CENTER GLIDER LAUNCH PAD (X=-2..+1, Z=10..13 — flush with twin waterfall spillways, white fascia invisible from ground!)
+    fillBox(-2, 13, 11, 1, 13, 13, 'white_limestone', 8, '2', 'glider', 'Subtle Front Glider Launch Pad (Flush White Cornice Edge)');
+    fillBox(-1, 13, 11, 0, 13, 12, 'palmwood', 8, '2', 'glider', 'Front Glider Launch Inlaid Palmwood Strip');
+
+    // 4. SMALL ROOF DECK PLANTERS & TROPICAL ORCHIDS (Symmetrical around Dome Promenade, Glider Pad & Corners!)
+    [[-11, 11], [10, 11], [-11, -11], [10, -11], [-11, 0], [10, 0], [-3, 11], [2, 11]].forEach(([rx, rz]) => {
+      setVox(rx, 14, rz, 'crop_foliage', 8, '2', 'shrine', 'Top Roof Deck Small Tropical Plant / Orchid');
+    });
 
     // ESTATE TREES & MIAMI PALMS framing the Pond & Farms (trunks + full canopies strictly inside 80x80m Altar bounds!)
     [[-37, 9], [-37, 29], [36, 9], [36, 29], [-21, -21], [20, -21]].forEach(([px, pz]) => {
@@ -1384,6 +1464,96 @@
       [[-1,0],[1,0],[0,-1],[0,1],[-2,0],[2,0],[0,-2],[0,2]].forEach(([dx,dz]) => {
         setVox(px + dx, (Math.abs(dx) === 2 || Math.abs(dz) === 2) ? 6 : 7, pz + dz, 'crop_foliage', 8, 'G', 'farms', 'Estate Foliage');
       });
+    });
+
+    // =======================================================================
+    // BASEMENT LEVEL (Y = -5..-1): 3 UNDERGROUND SECRET CHAMBERS!
+    //   1. SE Torture Dungeon (under SE Pets' Quarters: X=8..19, Z=8..19)
+    //   2. NW Wine & Brewing Cellar (under NW Storage: X=-20..-9, Z=-20..-9)
+    //   3. Central Secret Tunnel (Main Stair Hatch Z=-11 -> under stairs -> Back Barn Plaza Z=-29!)
+    // =======================================================================
+    const buildBasementChamber = (x1, x2, z1, z2, label) => {
+      fillBox(x1, -5, z1, x2, -5, z2, 'ancient_stone', 1, 'B', 'basement', `${label} Floor Slab (Y=-5)`);
+      for (let y = -4; y <= -1; y++) {
+        for (let x = x1; x <= x2; x++) {
+          setVox(x, y, z1, 'ancient_stone', 1, 'B', 'basement', `${label} North Wall`);
+          setVox(x, y, z2, 'ancient_stone', 1, 'B', 'basement', `${label} South Wall`);
+        }
+        for (let z = z1; z <= z2; z++) {
+          setVox(x1, y, z, 'ancient_stone', 1, 'B', 'basement', `${label} West Wall`);
+          setVox(x2, y, z, 'ancient_stone', 1, 'B', 'basement', `${label} East Wall`);
+        }
+      }
+    };
+    // 0. GRAND UNDERCROFT ART GALLERY HALL (Directly under Central Hall: X=-12..+11, Z=-12..+11, Y=-5..-1!)
+    //    Flat White Limestone picture-hanging walls, 4 structural pillars under Atrium columns,
+    //    stepped plinth directly below the Flame Altar, & Secret Bookshelf Doors into NW Cellar & SE Dungeon!
+    buildBasementChamber(-12, 11, -12, 11, 'Grand Undercroft Art Gallery');
+    // Clean flat White Limestone gallery walls for hanging paintings
+    fillBox(-12, -4, -8, -12, -1, 10, 'white_limestone', 1, 'B', 'basement', 'Undercroft West Picture Gallery Wall');
+    fillBox( 11, -4, -11, 11, -1,  7, 'white_limestone', 1, 'B', 'basement', 'Undercroft East Picture Gallery Wall');
+    fillBox(-11, -4,  11,  7, -1, 11, 'white_limestone', 1, 'B', 'basement', 'Undercroft South Picture Gallery Wall');
+    fillBox( -8, -4, -12, 10, -1, -12, 'white_limestone', 1, 'B', 'basement', 'Undercroft North Picture Gallery Wall');
+    // 4 Structural Ancient Stone Pillars directly under Atrium Columns (-7/+6, -7/+6)
+    [[-7, -7], [6, -7], [-7, 6], [6, 6]].forEach(([px, pz]) => {
+      fillBox(px, -4, pz, px, -1, pz, 'ancient_stone', 1, 'B', 'basement', 'Undercroft Structural Pillar (Under Atrium Column)');
+    });
+    // Stepped Centerpiece Plinth directly beneath the Flame Altar (X=-2..+1, Z=-2..+1)
+    fillBox(-2, -4, -2, 1, -4, 1, 'ancient_stone', 1, 'B', 'basement', 'Below-Altar Centerpiece Plinth (Ready for Feature!)');
+    // Museum-Grade Undercroft Lighting (Wall Sconces & Ceiling Chandeliers)
+    [[-11, -3, -4], [-11, -3, 4], [10, -3, -4], [10, -3, 4], [-4, -3, 10], [3, -3, 10], [-5, -3, -11], [4, -3, -11],
+     [-4, -1, -4], [3, -1, -4], [-4, -1, 3], [3, -1, 3]].forEach(([lx, ly, lz]) => {
+      setVox(lx, ly, lz, 'flame_shrine', 1, 'B', 'basement', 'Undercroft Gallery Lamp / Picture Wall Sconce');
+    });
+
+    // 1. Secret Torture Dungeon (under SE Pets' Quarters)
+    buildBasementChamber(8, 19, 8, 19, 'Secret Torture Dungeon');
+    // Secret Bookshelf Doorway connecting Undercroft Gallery <-> SE Torture Dungeon (X=9..10, Z=8, Y=-4..-2)
+    fillBox(9, -4, 8, 10, -2, 8, 'palmwood', 3, 'B', 'basement', 'Secret Bookshelf Door (Undercroft <-> Torture Dungeon)');
+    fillBox(15, -4, 9, 15, -1, 18, 'iron_frame', 3, 'B', 'basement', 'Dungeon Prison Cell Bars & Gates');
+    fillBox(15, -4, 13, 18, -1, 13, 'ancient_stone', 3, 'B', 'basement', 'Dungeon Cell Partition Wall');
+    setVox(17, -4, 10, 'iron_frame', 3, 'B', 'basement', 'Hanging Scrap Cage #1');
+    setVox(17, -4, 12, 'iron_frame', 3, 'B', 'basement', 'Hanging Scrap Cage #2');
+    setVox(17, -4, 15, 'iron_frame', 3, 'B', 'basement', 'Hanging Scrap Cage #3');
+    setVox(17, -4, 17, 'bed_furniture', 3, 'B', 'basement', 'Dungeon Big Coffin');
+    fillBox(11, -5, 15, 13, -5, 17, 'iron_frame', 3, 'B', 'basement', 'Flush Recessed Spike Trap Pit');
+    setVox(9, -4, 14, 'artisan_station', 3, 'B', 'basement', 'Crypt Throne & Torture Bench');
+    // Dungeon Atmospheric Lighting (Crypt Chandelier, Skull Torches & Crypt Brazier)
+    setVox(12, -1, 15, 'flame_shrine', 3, 'B', 'basement', 'Crypt Chandelier');
+    setVox(9,  -3, 10, 'flame_shrine', 3, 'B', 'basement', 'Iron Wall Torch');
+    setVox(18, -3, 11, 'flame_shrine', 3, 'B', 'basement', 'Crypt Wall Skull Torch');
+    setVox(18, -3, 16, 'flame_shrine', 3, 'B', 'basement', 'Crypt Wall Skull Torch');
+    setVox(13, -4, 13, 'flame_shrine', 3, 'B', 'basement', 'Crypt Brazier');
+
+    // 2. Secret Wine & Brewing Cellar (under NW Storage Room)
+    buildBasementChamber(-20, -9, -20, -9, 'Secret Wine & Brewing Cellar');
+    // Secret Bookshelf Doorway connecting Undercroft Gallery <-> NW Wine Cellar (X=-11..-10, Z=-9, Y=-4..-2)
+    fillBox(-11, -4, -9, -10, -2, -9, 'palmwood', 3, 'B', 'basement', 'Secret Bookshelf Door (Undercroft <-> Wine Cellar)');
+    [-18, -16, -14, -12].forEach(bx => {
+      setVox(bx, -4, -18, 'palmwood', 3, 'B', 'basement', 'Lying Wine Barrel');
+    });
+    fillBox(-18, -4, -15, -18, -4, -12, 'artisan_station', 3, 'B', 'basement', 'Distillery, Brewing Cauldron & Steel Barrels');
+    fillBox(-10, -4, -17, -10, -3, -12, 'palmwood', 3, 'B', 'basement', 'Carved Cellar Cabinets & Cupboards');
+    fillBox(-15, -4, -15, -14, -4, -14, 'palmwood', 3, 'B', 'basement', 'Bronze Barrels & Crates');
+    // Cellar Atmospheric Lighting (Iron Chandeliers, Bronze Wall Torches & Lanterns)
+    setVox(-14, -1, -15, 'flame_shrine', 3, 'B', 'basement', 'Cellar Iron Chandelier');
+    setVox(-11, -1, -11, 'flame_shrine', 3, 'B', 'basement', 'Cellar Iron Chandelier');
+    setVox(-19, -3, -16, 'flame_shrine', 3, 'B', 'basement', 'Bronze Wall Torch');
+    setVox(-14, -3, -19, 'flame_shrine', 3, 'B', 'basement', 'Bronze Wall Torch');
+    setVox(-10, -3, -10, 'flame_shrine', 3, 'B', 'basement', 'Bronze Wall Torch');
+
+    // 3. Central Secret Tunnel (Undercroft Archway Z=-12 -> under stairs -> far back barn path Z=-36, flush exit!)
+    buildBasementChamber(-3, 2, -37, -12, 'Central Secret Tunnel');
+    // Open vaulted archway between Undercroft Gallery & Back Barn Tunnel (X=-2..+1, Z=-12, Y=-4..-2)
+    for (let x = -2; x <= 1; x++) for (let y = -4; y <= -2; y++) voxelMap.delete(keyOf(x, y, -12));
+    // Rising underground stairs back up to far back path flush hatch (Z=-33..-36)
+    for (let s = 0; s < 4; s++) {
+      fillBox(-2, -4 + s, -33 - s, 1, -4 + s, -33 - s, 'palmwood', 1, 'B', 'basement', `Secret Tunnel Exit Step ${s + 1}/4`);
+    }
+    // Tunnel Bronze Wall Torches evenly along both walls all the way to Z=-33
+    [-15, -19, -23, -27, -31].forEach(tz => {
+      setVox(-2, -3, tz, 'flame_shrine', 1, 'B', 'basement', 'Secret Tunnel Bronze Wall Torch');
+      setVox( 1, -3, tz, 'flame_shrine', 1, 'B', 'basement', 'Secret Tunnel Bronze Wall Torch');
     });
 
     voxels = Array.from(voxelMap.values());
@@ -1428,6 +1598,19 @@
   const poolLight = new THREE.PointLight(0x22d3ee, 0.6, 32, 1.5);
   poolLight.position.set(-0.5, 3, 15);
   scene.add(poolLight);
+
+  // Atmospheric Interior, Roof, Barn & Underground Basement PointLights!
+  const atmosLights = [
+    new THREE.PointLight(0xff9b42, 1.4, 24, 1.5), // SW Master Fireplace & Spa
+    new THREE.PointLight(0xff7b29, 2.2, 22, 1.4), // SE Underground Torture Dungeon
+    new THREE.PointLight(0xffb454, 2.2, 22, 1.4), // NW Underground Wine Cellar
+    new THREE.PointLight(0xffa43c, 1.8, 22, 1.4), // Central Underground Secret Tunnel
+    new THREE.PointLight(0xffb86b, 1.2, 28, 1.5), // Back Barns & Paddock Sanctuary
+    new THREE.PointLight(0x38bdf8, 1.0, 26, 1.5), // Roof Dome & Waterway Glow
+    new THREE.PointLight(0xffe0a3, 2.6, 30, 1.4), // Central Grand Undercroft Art Gallery
+  ];
+  [[-16, 4.5, 14], [14, -2.2, 14], [-14, -2.2, -14], [-0.5, -2.2, -19], [-0.5, 4.5, -32], [-0.5, 16.5, -0.5], [-0.5, -1.8, -0.5]]
+    .forEach(([lx, ly, lz], i) => { atmosLights[i].position.set(lx, ly, lz); scene.add(atmosLights[i]); });
 
   // Compound Ground & 80x80m Level 4+ Altar Boundary Grid
   const groundGroup = new THREE.Group();
@@ -1600,6 +1783,7 @@
     bpCtx.fillStyle = '#070d18'; bpCtx.fillRect(0, 0, W, H);
 
     if (state.maxY < 20 || state.singleY) bpSliceY = state.maxY;
+    else if (state.floor === 'B') bpSliceY = -4;
     else if (state.floor === 'G') bpSliceY = 1;
     else if (state.floor === '1') bpSliceY = 8;
     else if (state.floor === '2') bpSliceY = 13;
@@ -1734,8 +1918,9 @@
       pond:   { t: [-0.5, 5, 10],    th: 0.04,  ph: 1.38, r: 52 },
       front:  { t: [-0.5, 6, 10],    th: 0.14,  ph: 1.22, r: 46 },
       shrine: { t: [-0.5, 3.5,-0.5], th: 0.62,  ph: 1.18, r: 22 },
-      mezz:   { t: [-0.5, 8.5,-0.5], th: -0.68, ph: 1.06, r: 30 },
-      dome:   { t: [-0.5, 14, -0.5], th: 0.55,  ph: 1.00, r: 34 }
+      mezz:     { t: [-0.5, 8.5,-0.5], th: -0.68, ph: 1.06, r: 30 },
+      dome:     { t: [-0.5, 14, -0.5], th: 0.55,  ph: 1.00, r: 34 },
+      basement: { t: [-0.5, -2.5, -2], th: 0.62,  ph: 1.02, r: 44 }
     };
     const p = presets[name] || presets.iso;
     camCtrl.goalTarget.set(p.t[0], p.t[1], p.t[2]);
@@ -1886,6 +2071,7 @@
       hemiLight.color.setHex(0x3b6096); hemiLight.groundColor.setHex(0x0f172a); hemiLight.intensity = 0.55;
       sunLight.color.setHex(0x7aa2f7); sunLight.intensity = 0.45;
       flameLight.intensity = 4.4; poolLight.intensity = 2.8;
+      atmosLights.forEach(l => { l.intensity = 3.2; });
       threeMaterials.luminescent.emissiveIntensity = 1.65;
       threeMaterials.stained_glass.emissiveIntensity = 0.72;
       threeMaterials.flame_shrine.emissiveIntensity = 2.2;
@@ -1897,6 +2083,7 @@
       hemiLight.color.setHex(0xe0f2fe); hemiLight.groundColor.setHex(0x4b5563); hemiLight.intensity = 0.88;
       sunLight.color.setHex(0xfff7e6); sunLight.intensity = 1.38;
       flameLight.intensity = 2.2; poolLight.intensity = 0.45;
+      atmosLights.forEach(l => { l.intensity = 1.6; });
       threeMaterials.luminescent.emissiveIntensity = 0.45;
       threeMaterials.stained_glass.emissiveIntensity = 0.28;
       threeMaterials.flame_shrine.emissiveIntensity = 1.3;
@@ -1946,17 +2133,20 @@
     const btn = e.target.closest('.pill'); if (!btn) return;
     state.floor = btn.dataset.floor;
     document.querySelectorAll('#floor-pills .pill').forEach(p => p.classList.toggle('active', p === btn));
-    if (state.floor === 'G') setCameraPreset('shrine');
+    if (state.floor === 'B') setCameraPreset('basement');
+    else if (state.floor === 'G') setCameraPreset('shrine');
     else if (state.floor === '1') setCameraPreset('mezz');
     else if (state.floor === '2') setCameraPreset('dome');
+    groundPlane.visible = !(state.floor === 'B' || state.wing === 'basement' || state.maxY <= 0);
     rebuildMeshes();
   });
 
   const ySlider = document.getElementById('y-slider');
   function setMaxY(y) {
-    state.maxY = Math.max(0, Math.min(20, y)); ySlider.value = state.maxY;
+    state.maxY = Math.max(-5, Math.min(20, y)); ySlider.value = state.maxY;
     document.getElementById('y-val').textContent = state.maxY === 20 && !state.singleY ? 'Y = 20 (Full)' : `Y = ${state.maxY}`;
-    document.getElementById('y-badge').textContent = state.singleY ? `Only Y=${state.maxY}` : `Y = 0..${state.maxY}`;
+    document.getElementById('y-badge').textContent = state.singleY ? `Only Y=${state.maxY}` : `Y = -5..${state.maxY}`;
+    groundPlane.visible = !(state.floor === 'B' || state.wing === 'basement' || state.maxY <= 0);
     rebuildMeshes();
   }
   ySlider.addEventListener('input', e => setMaxY(+e.target.value));
@@ -1973,6 +2163,8 @@
     document.querySelectorAll('#wing-pills .pill').forEach(p => p.classList.toggle('active', p === btn));
     if (state.wing === 'water' || state.wing === 'farms') setCameraPreset('pond');
     else if (state.wing === 'glider') setCameraPreset('dome');
+    else if (state.wing === 'basement') setCameraPreset('basement');
+    groundPlane.visible = !(state.floor === 'B' || state.wing === 'basement' || state.maxY <= 0);
     rebuildMeshes();
   });
   document.getElementById('cam-pills').addEventListener('click', e => {
@@ -2207,7 +2399,7 @@
         flyMove.normalize();
         const boost = (K.has('ShiftLeft') || K.has('ShiftRight')) ? 2.4 : 1.0;
         camCtrl.pos.addScaledVector(flyMove, 14 * camCtrl.flySpeed * boost * dt);
-        camCtrl.pos.y = Math.max(0.6, camCtrl.pos.y); // stay above ground terrain
+        camCtrl.pos.y = Math.max(-4.5, camCtrl.pos.y); // allow flying down into the 3 underground basements!
       }
       camera.position.copy(camCtrl.pos);
     } else {
@@ -2223,6 +2415,7 @@
       );
       camera.lookAt(camCtrl.target);
     }
+    groundPlane.visible = !(state.floor === 'B' || state.wing === 'basement' || state.maxY <= 0 || camera.position.y < 0.2);
     flameLight.intensity = (state.isNight ? 4.4 : 2.2) + Math.sin(t * 2.7) * 0.25 + Math.cos(t * 5.1) * 0.15;
     renderer.render(scene, camera);
   }
